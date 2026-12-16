@@ -1,0 +1,28 @@
+import { supabaseClient } from "./utils.js";
+import { initBentoInfos } from "./bento-infos.js";
+import { initBentoGraphique } from "./bento-graphique.js";
+import { initBentoGalerie } from "./bento-galerie.js";
+
+async function loadApp() {
+  const [mesuresRes, galerieRes] = await Promise.all([
+    supabaseClient
+      .from("mesures")
+      .select("*")
+      .order("date_mesure", { ascending: true })
+      .order("created_at", { ascending: true }),
+    supabaseClient
+      .from("galerie")
+      .select("*")
+      .order("date_photo", { ascending: false })
+      .order("created_at", { ascending: false })
+  ]);
+
+  const mesures = mesuresRes.error ? [] : mesuresRes.data || [];
+  const galerie = galerieRes.error ? [] : galerieRes.data || [];
+
+  initBentoInfos(mesures);
+  initBentoGraphique(mesures);
+  initBentoGalerie(mesures, galerie);
+}
+
+loadApp();
