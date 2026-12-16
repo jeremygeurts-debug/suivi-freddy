@@ -12,6 +12,49 @@
   <script src="config.js"></script>
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="apple-touch-icon.png" />
+  <style>
+    .recent-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .btn-edit {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border: 1px solid var(--accent);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .edit-banner {
+      display: none;
+      background: #fff4e5;
+      border: 1.5px solid var(--accent);
+      color: var(--accent-dark);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .edit-banner.active {
+      display: flex;
+    }
+    .btn-cancel-edit {
+      background: transparent;
+      border: 1px solid var(--accent-dark);
+      color: var(--accent-dark);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+  </style>
 </head>
 <body>
   <div class="container-narrow">
@@ -22,7 +65,7 @@
 
     <div id="status-msg" class="status-msg"></div>
 
-    <!-- Écran de connexion (affiché uniquement si non connecté) -->
+    <!-- Écran de connexion -->
     <section id="login-section" class="card" style="display: none;">
       <h2 style="margin-bottom: 14px;">Connexion</h2>
       <form id="login-form">
@@ -38,9 +81,14 @@
       </form>
     </section>
 
-    <!-- Formulaire d'ajout (affiché une fois connecté) -->
+    <!-- Formulaire d'ajout / modification -->
     <section id="admin-section" style="display: none;">
       <div class="card">
+        <div id="edit-banner" class="edit-banner">
+          <span id="edit-banner-text">Modification en cours</span>
+          <button type="button" class="btn-cancel-edit" onclick="cancelEdit()">Annuler</button>
+        </div>
+
         <div class="mode-switch">
           <button type="button" id="btn-mode-scale" class="active" onclick="setMode('scale')">Pèse-personne</button>
           <button type="button" id="btn-mode-direct" onclick="setMode('direct')">Saisie directe</button>
@@ -64,7 +112,7 @@
             </div>
           </div>
 
-          <!-- Mode saisie directe (vétérinaire) -->
+          <!-- Mode saisie directe -->
           <div id="direct-fields" style="display: none;">
             <div class="form-group">
               <label for="poids_direct">Poids de Freddy (kg)</label>
@@ -80,7 +128,7 @@
 
           <!-- Photo -->
           <div class="form-group">
-            <label>Photo du jour (optionnelle)</label>
+            <label id="photo-label">Photo du jour (optionnelle)</label>
             <label for="photo-input" class="file-btn">
               📷 Choisir ou prendre une photo
             </label>
@@ -98,7 +146,7 @@
         </form>
       </div>
 
-      <!-- Historique récent avec bouton supprimer -->
+      <!-- Historique récent -->
       <div class="card" style="margin-top: 24px;">
         <h3 style="margin-bottom: 10px; font-size: 1.05rem;">Dernières pesées enregistrées</h3>
         <div id="recent-list">Chargement...</div>
@@ -113,8 +161,10 @@
     let currentMode = "scale";
     let computedGrams = null;
     let lastKnownWeightG = null;
+    let recentItems = [];
+    let editingId = null;
+    let editingOldPhotoUrl = null;
 
-    // Pré-remplir la date du jour
     document.getElementById("date_mesure").value = new Date().toISOString().split("T")[0];
 
     function showStatus(msg, type) {
@@ -193,19 +243,71 @@
       document.getElementById(id).addEventListener("input", updateWeightCalc);
     });
 
-    // Aperçu photo sélectionnée
     document.getElementById("photo-input").addEventListener("change", (e) => {
       const file = e.target.files[0];
       const preview = document.getElementById("photo-preview");
       if (file) {
         preview.src = URL.createObjectURL(file);
         preview.style.display = "block";
+      } else if (editingOldPhotoUrl) {
+        preview.src = editingOldPhotoUrl;
+        preview.style.display = "block";
       } else {
         preview.style.display = "none";
       }
     });
 
-    // Compression et redimensionnement en JPEG (fiable sur Safari iOS / HEIC)
+    function startEdit(id) {
+      const item = recentItems.find(x => x.id === id);
+      if (!item) return;
+
+      clearStatus();
+      editingId = item.id;
+      editingOldPhotoUrl = item.photo_url || null;
+
+      document.getElementById("date_mesure").value = item.date_mesure;
+      document.getElementById("commentaire").value = item.commentaire || "";
+      document.getElementById("photo-input").value = "";
+
+      setMode("direct");
+      document.getElementById("poids_direct").value = (item.poids_g / 1000).toFixed(2).replace(".", ",");
+      updateWeightCalc();
+
+      const preview = document.getElementById("photo-preview");
+      if (editingOldPhotoUrl) {
+        preview.src = editingOldPhotoUrl;
+        preview.style.display = "block";
+        document.getElementById("photo-label").textContent = "Remplacer la photo actuelle (optionnel)";
+      } else {
+        preview.style.display = "none";
+        document.getElementById("photo-label").textContent = "Ajouter une photo (optionnelle)";
+      }
+
+      const dateFr = new Date(item.date_mesure + "T12:00:00").toLocaleDateString("fr-BE");
+      document.getElementById("edit-banner-text").textContent = `Modification du ${dateFr}`;
+      document.getElementById("edit-banner").classList.add("active");
+      document.getElementById("submit-btn").textContent = "Enregistrer les modifications";
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function cancelEdit() {
+      editingId = null;
+      editingOldPhotoUrl = null;
+      document.getElementById("edit-banner").classList.remove("active");
+      document.getElementById("date_mesure").value = new Date().toISOString().split("T")[0];
+      document.getElementById("poids_seul").value = "";
+      document.getElementById("poids_avec").value = "";
+      document.getElementById("poids_direct").value = "";
+      document.getElementById("commentaire").value = "";
+      document.getElementById("photo-input").value = "";
+      document.getElementById("photo-preview").style.display = "none";
+      document.getElementById("photo-label").textContent = "Photo du jour (optionnelle)";
+      document.getElementById("submit-btn").textContent = "Enregistrer la pesée";
+      setMode("scale");
+      updateWeightCalc();
+    }
+
     function compressImageToJpeg(file, maxWidth = 1200, quality = 0.82) {
       return new Promise((resolve, reject) => {
         const img = new Image();
@@ -233,17 +335,15 @@
       });
     }
 
-    // Soumission du formulaire
     document.getElementById("measure-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       clearStatus();
 
       if (!computedGrams || computedGrams <= 0) return;
 
-      // Garde-fou sur les valeurs inhabituelles
       if (computedGrams > 15000) {
         if (!confirm(`Le poids calculé est de ${(computedGrams / 1000).toFixed(2)} kg. Es-tu sûre de ce chiffre ?`)) return;
-      } else if (lastKnownWeightG && Math.abs(computedGrams - lastKnownWeightG) > 2000) {
+      } else if (!editingId && lastKnownWeightG && Math.abs(computedGrams - lastKnownWeightG) > 2000) {
         if (!confirm(`Gros écart par rapport à la dernière pesée (${(lastKnownWeightG / 1000).toFixed(2)} kg). Confirmer ${(computedGrams / 1000).toFixed(2)} kg ?`)) return;
       }
 
@@ -252,8 +352,9 @@
       btn.textContent = "Enregistrement en cours...";
 
       try {
-        let photoUrl = null;
+        let photoUrl = editingId ? editingOldPhotoUrl : null;
         const fileInput = document.getElementById("photo-input");
+        let uploadedNewPhoto = false;
 
         if (fileInput.files.length > 0) {
           btn.textContent = "Compression et envoi de la photo...";
@@ -271,54 +372,68 @@
             .getPublicUrl(fileName);
 
           photoUrl = urlData.publicUrl;
+          uploadedNewPhoto = true;
         }
 
-        const { error: insertError } = await supabaseClient
-          .from("mesures")
-          .insert([{
-            date_mesure: document.getElementById("date_mesure").value,
-            poids_g: computedGrams,
-            commentaire: document.getElementById("commentaire").value.trim() || null,
-            photo_url: photoUrl
-          }]);
+        const payload = {
+          date_mesure: document.getElementById("date_mesure").value,
+          poids_g: computedGrams,
+          commentaire: document.getElementById("commentaire").value.trim() || null,
+          photo_url: photoUrl
+        };
 
-        if (insertError) throw insertError;
+        if (editingId) {
+          const { error: updateError } = await supabaseClient
+            .from("mesures")
+            .update(payload)
+            .eq("id", editingId);
 
-        // Réinitialisation propre
-        document.getElementById("poids_seul").value = "";
-        document.getElementById("poids_avec").value = "";
-        document.getElementById("poids_direct").value = "";
-        document.getElementById("commentaire").value = "";
-        document.getElementById("photo-input").value = "";
-        document.getElementById("photo-preview").style.display = "none";
-        updateWeightCalc();
+          if (updateError) throw updateError;
 
-        showStatus("Pesée de Freddy enregistrée avec succès !", "success");
+          // Supprimer l'ancienne photo du bucket si elle a été remplacée
+          if (uploadedNewPhoto && editingOldPhotoUrl && editingOldPhotoUrl.includes("/photos-freddy/")) {
+            const oldFileName = editingOldPhotoUrl.split("/photos-freddy/")[1];
+            await supabaseClient.storage.from("photos-freddy").remove([oldFileName]);
+          }
+
+          cancelEdit();
+          showStatus("Pesée modifiée avec succès !", "success");
+        } else {
+          const { error: insertError } = await supabaseClient
+            .from("mesures")
+            .insert([payload]);
+
+          if (insertError) throw insertError;
+
+          cancelEdit();
+          showStatus("Pesée de Freddy enregistrée avec succès !", "success");
+        }
+
         await loadRecentMeasures();
       } catch (err) {
         showStatus("Erreur : " + err.message, "error");
         btn.disabled = false;
-      } finally {
-        btn.textContent = "Enregistrer la pesée";
+        btn.textContent = editingId ? "Enregistrer les modifications" : "Enregistrer la pesée";
       }
     });
 
-    // Chargement des 5 dernières entrées
     async function loadRecentMeasures() {
       const { data, error } = await supabaseClient
         .from("mesures")
         .select("*")
         .order("date_mesure", { ascending: false })
         .order("created_at", { ascending: false })
-        .limit(5);
+        .limit(10);
 
       const container = document.getElementById("recent-list");
       if (error || !data || data.length === 0) {
         container.innerHTML = `<p style="color: var(--muted); font-size: 0.9rem;">Aucune pesée enregistrée.</p>`;
+        recentItems = [];
         lastKnownWeightG = null;
         return;
       }
 
+      recentItems = data;
       lastKnownWeightG = data[0].poids_g;
 
       container.innerHTML = data.map(item => `
@@ -328,7 +443,10 @@
             <span style="color: var(--muted); font-size: 0.9rem;"> — ${new Date(item.date_mesure + "T12:00:00").toLocaleDateString("fr-BE")}</span>
             ${item.photo_url ? " 📷" : ""}
           </div>
-          <button type="button" class="btn-delete" onclick="deleteMeasure(${item.id}, '${item.photo_url || ""}')">Supprimer</button>
+          <div class="recent-actions">
+            <button type="button" class="btn-edit" onclick="startEdit(${item.id})">Modifier</button>
+            <button type="button" class="btn-delete" onclick="deleteMeasure(${item.id}, '${item.photo_url || ""}')">Supprimer</button>
+          </div>
         </div>
       `).join("");
     }
@@ -342,17 +460,16 @@
         return;
       }
 
-      // Nettoyage de la photo associée dans le bucket
       if (photoUrl && photoUrl.includes("/photos-freddy/")) {
         const fileName = photoUrl.split("/photos-freddy/")[1];
         await supabaseClient.storage.from("photos-freddy").remove([fileName]);
       }
 
+      if (editingId === id) cancelEdit();
       showStatus("Pesée supprimée.", "success");
       loadRecentMeasures();
     }
 
-    // Authentification
     document.getElementById("login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       clearStatus();
