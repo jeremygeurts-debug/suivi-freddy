@@ -1,0 +1,17 @@
+name: Keep Supabase Alive
+
+on:
+  schedule:
+    # S'exécute automatiquement tous les 4 jours à 08h00 UTC
+    - cron: '0 8 */4 * *'
+  workflow_dispatch: # Permet de lancer un test manuel à tout moment
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase
+        run: |
+          curl -f -s -o /dev/null \
+            "https://tmrnrkxxzxwjvweszxln.supabase.co/rest/v1/mesures?select=id&limit=1" \
+            -H "apikey: ${{ secrets.SUPABASE_KEY }}"
