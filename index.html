@@ -50,6 +50,34 @@
       bottom: 14px;
       right: 14px;
     }
+      .lightbox-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      font-size: 1.8rem;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 10;
+      transition: background 0.15s ease;
+    }
+    .lightbox-nav:hover {
+      background: rgba(255, 255, 255, 0.32);
+    }
+    .lightbox-prev {
+      left: 14px;
+    }
+    .lightbox-next {
+      right: 14px;
+    }
   </style>
 </head>
 <body>
