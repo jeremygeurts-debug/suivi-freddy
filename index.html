@@ -186,4 +186,110 @@
         .order("date_mesure", { ascending: true })
         .order("created_at", { ascending: true });
 
-      if (!error && mesures && mesures
+      if (!error && mesures && mesures.length > 0) {
+        const last = mesures[mesures.length - 1];
+        document.getElementById("stat-weight").innerHTML = formatWeightHtml(last.poids_g);
+        document.getElementById("stat-last-date").textContent = `(le ${formatShortDate(last.date_mesure)})`;
+
+        if (mesures.length >= 2) {
+          const prev = mesures[mesures.length - 2];
+          const diffG = last.poids_g - prev.poids_g;
+          const dLast = new Date(last.date_mesure + "T12:00:00");
+          const dPrev = new Date(prev.date_mesure + "T12:00:00");
+          const days = Math.round((dLast - dPrev) / (1000 * 60 * 60 * 24));
+
+          document.getElementById("stat-diff").innerHTML = formatWeightHtml(diffG, true);
+          document.getElementById("stat-days").textContent = days === 0
+            ? "le même jour"
+            : `en ${days} jour${days > 1 ? "s" : ""}`;
+        } else {
+          document.getElementById("stat-diff").textContent = "—";
+          document.getElementById("stat-days").textContent = "1re pesée";
+        }
+
+        const ctx = document.getElementById("growthChart").getContext("2d");
+        new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: mesures.map(m => formatShortDate(m.date_mesure)),
+            datasets: [{
+              label: "Poids",
+              data: mesures.map(m => m.poids_g),
+              borderColor: "#c86d3b",
+              backgroundColor: "rgba(200, 109, 59, 0.12)",
+              borderWidth: 3,
+              pointBackgroundColor: "#ffffff",
+              pointBorderColor: "#c86d3b",
+              pointBorderWidth: 2.5,
+              pointRadius: 5,
+              tension: 0.3,
+              fill: true
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => formatWeight(ctx.parsed.y)
+                }
+              }
+            },
+            scales: {
+              y: {
+                ticks: {
+                  callback: (val) => formatWeight(val)
+                },
+                grid: { color: "rgba(232, 223, 213, 0.6)" }
+              },
+              x: {
+                grid: { display: false }
+              }
+            }
+          }
+        });
+      }
+
+      const peseePhotos = (mesures || [])
+        .filter(m => m.photo_url)
+        .map(m => ({
+          type: "pesee",
+          date: m.date_mesure,
+          created_at: m.created_at,
+          url: m.photo_url,
+          badge: formatWeight(m.poids_g),
+          caption: m.commentaire || ""
+        }));
+
+      let momentPhotos = [];
+      const { data: galerie } = await supabaseClient
+        .from("galerie")
+        .select("*")
+        .order("date_photo", { ascending: false })
+        .order("created_at", { ascending: false });
+
+      if (galerie) {
+        momentPhotos = galerie.map(g => ({
+          type: "moment",
+          date: g.date_photo,
+          created_at: g.created_at,
+          url: g.photo_url,
+          badge: null,
+          caption: g.legende || ""
+        }));
+      }
+
+      allPhotos = [...peseePhotos, ...momentPhotos].sort((a, b) => {
+        if (a.date !== b.date) return b.date.localeCompare(a.date);
+        return (b.created_at || "").localeCompare(a.created_at || "");
+      });
+
+      renderGallery();
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
