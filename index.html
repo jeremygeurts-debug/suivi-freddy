@@ -58,6 +58,7 @@
       </div>
 
       <div class="card stats-bento">
+        <a href="admin.html" class="bento-admin-btn corner" title="Gérer les pesées">+</a>
         <div class="stat-row">
           <div class="stat-weight-val" id="stat-age">—</div>
         </div>
@@ -85,7 +86,10 @@
     <!-- Bloc bas : Galerie adaptative avec filtres -->
     <section class="card">
       <div class="gallery-header">
-        <h2>Galerie</h2>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <h2>Galerie</h2>
+          <a href="admin.html#galerie" class="bento-admin-btn" title="Ajouter une photo">+</a>
+        </div>
         <div class="filter-pills">
           <button type="button" class="filter-btn active" onclick="setFilter('all', this)">Toutes</button>
           <button type="button" class="filter-btn" onclick="setFilter('pesee', this)">Pesées</button>
