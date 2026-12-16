@@ -571,7 +571,9 @@
         document.getElementById("admin-section").style.display = "none";
       }
     }
-
+if (window.location.hash === "#galerie") {
+      switchTab("galerie");
+    }
     checkSession();
   </script>
 </body>
