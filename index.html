@@ -21,7 +21,8 @@
 
       <div class="card stats-bento">
         <div class="stat-row">
-          <div class="stat-age-val" id="stat-age">—</div>
+          <div id="stat-name" style="font-size: clamp(1.35rem, 4.5vw, 1.8rem); font-weight: 800; line-height: 1.1; color: var(--text);">Freddy</div>
+          <div id="stat-age" style="font-size: clamp(1rem, 3.3vw, 1.2rem); font-weight: 600; color: var(--muted); margin-top: 2px;">—</div>
         </div>
         <div class="stat-row">
           <div class="stat-weight-val" id="stat-weight">—</div>
@@ -87,7 +88,7 @@
     }
 
     function computeAge(birthDateStr) {
-      if (!birthDateStr) return "Freddy";
+      if (!birthDateStr) return "—";
       const birth = new Date(birthDateStr + "T12:00:00");
       const now = new Date();
       let months = (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth());
@@ -155,7 +156,10 @@
     }
 
     async function loadData() {
-      document.getElementById("stat-age").textContent = computeAge(CONFIG.BIRTH_DATE);
+      const catName = CONFIG.CAT_NAME || CONFIG.NAME || "Freddy";
+      const birthDate = CONFIG.BIRTH_DATE || CONFIG.DATE_NAISSANCE || CONFIG.CAT_BIRTH_DATE || CONFIG.birthDate;
+      document.getElementById("stat-name").textContent = catName;
+      document.getElementById("stat-age").textContent = computeAge(birthDate);
 
       const { data: mesures, error } = await supabaseClient
         .from("mesures")
@@ -184,7 +188,6 @@
           document.getElementById("stat-days").textContent = "1re pesée";
         }
 
-        // Graphique
         const ctx = document.getElementById("growthChart").getContext("2d");
         new Chart(ctx, {
           type: "line",
@@ -230,7 +233,6 @@
         });
       }
 
-      // Photos des pesées
       const peseePhotos = (mesures || [])
         .filter(m => m.photo_url)
         .map(m => ({
@@ -242,7 +244,6 @@
           caption: m.commentaire || ""
         }));
 
-      // Photos libres (table galerie)
       let momentPhotos = [];
       const { data: galerie } = await supabaseClient
         .from("galerie")
