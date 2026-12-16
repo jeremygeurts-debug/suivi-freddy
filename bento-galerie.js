@@ -27,9 +27,15 @@ export function initBentoGalerie(mesures, galerie) {
   });
 
   let currentFilter = "all";
+  let currentIndex = -1;
+
   const grid = document.getElementById("gallery-grid");
   const empty = document.getElementById("gallery-empty");
   const lightbox = document.getElementById("lightbox");
+  const lightboxImg = document.getElementById("lightbox-img");
+  const lightboxCaption = document.getElementById("lightbox-caption");
+  const prevBtn = document.getElementById("lightbox-prev");
+  const nextBtn = document.getElementById("lightbox-next");
 
   function getFiltered() {
     return currentFilter === "all"
@@ -58,6 +64,25 @@ export function initBentoGalerie(mesures, galerie) {
       .join("");
   }
 
+  function showLightboxAt(index) {
+    const filtered = getFiltered();
+    if (index < 0 || index >= filtered.length) return;
+
+    currentIndex = index;
+    const item = filtered[index];
+
+    lightboxImg.src = item.url;
+    const parts = [formatShortDate(item.date)];
+    if (item.badge) parts.push(item.badge);
+    if (item.caption) parts.push(item.caption);
+    lightboxCaption.textContent = parts.join(" — ");
+
+    prevBtn.style.display = index > 0 ? "flex" : "none";
+    nextBtn.style.display = index < filtered.length - 1 ? "flex" : "none";
+
+    lightbox.classList.add("open");
+  }
+
   // Filtres (Toutes / Pesées / Moments)
   document.querySelectorAll(".filter-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -74,15 +99,18 @@ export function initBentoGalerie(mesures, galerie) {
   grid.addEventListener("click", (e) => {
     const card = e.target.closest(".gallery-item");
     if (!card) return;
-    const item = getFiltered()[Number(card.dataset.index)];
-    if (!item) return;
+    showLightboxAt(Number(card.dataset.index));
+  });
 
-    document.getElementById("lightbox-img").src = item.url;
-    const parts = [formatShortDate(item.date)];
-    if (item.badge) parts.push(item.badge);
-    if (item.caption) parts.push(item.caption);
-    document.getElementById("lightbox-caption").textContent = parts.join(" — ");
-    lightbox.classList.add("open");
+  // Navigation flèches
+  prevBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    showLightboxAt(currentIndex - 1);
+  });
+
+  nextBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    showLightboxAt(currentIndex + 1);
   });
 
   // Fermeture Lightbox
@@ -90,6 +118,14 @@ export function initBentoGalerie(mesures, galerie) {
     if (e.target.id === "lightbox" || e.target.classList.contains("lightbox-close")) {
       lightbox.classList.remove("open");
     }
+  });
+
+  // Navigation clavier (ordinateur)
+  document.addEventListener("keydown", (e) => {
+    if (!lightbox.classList.contains("open")) return;
+    if (e.key === "ArrowLeft") showLightboxAt(currentIndex - 1);
+    if (e.key === "ArrowRight") showLightboxAt(currentIndex + 1);
+    if (e.key === "Escape") lightbox.classList.remove("open");
   });
 
   renderGallery();
