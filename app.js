@@ -31,3 +31,16 @@ window.addEventListener("pageshow", (event) => {
     window.location.reload();
   }
 });
+
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    hiddenAt = Date.now();
+  } else if (
+    document.visibilityState === "visible" &&
+    hiddenAt &&
+    Date.now() - hiddenAt > 5000
+  ) {
+    window.location.reload();
+  }
+});
