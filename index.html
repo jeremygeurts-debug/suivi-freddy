@@ -20,6 +20,10 @@
     .stats-bento {
       position: relative;
     }
+    .gallery-bento {
+      position: relative;
+      padding-bottom: 52px;
+    }
     .bento-admin-btn {
       display: inline-flex;
       align-items: center;
@@ -43,7 +47,7 @@
     }
     .bento-admin-btn.corner {
       position: absolute;
-      top: 14px;
+      bottom: 14px;
       right: 14px;
     }
   </style>
@@ -83,14 +87,13 @@
       </div>
     </section>
 
-    <!-- Bloc bas : Galerie adaptative avec filtres -->
-    <section class="card">
+   <!-- Bloc bas : Galerie adaptative avec filtres -->
+    <section class="card gallery-bento">
+      <a href="admin.html#galerie" class="bento-admin-btn corner" title="Ajouter une photo">+</a>
       <div class="gallery-header">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <h2>Galerie</h2>
-          <a href="admin.html#galerie" class="bento-admin-btn" title="Ajouter une photo">+</a>
-        </div>
+        <h2>Galerie</h2>
         <div class="filter-pills">
+          
           <button type="button" class="filter-btn active" data-filter="all">Toutes</button>
           <button type="button" class="filter-btn" data-filter="pesee">Pesées</button>
           <button type="button" class="filter-btn" data-filter="moment">Moments</button>
