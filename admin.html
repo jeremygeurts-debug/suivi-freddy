@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/full.umd.js"></script>
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="apple-touch-icon.png" />
 </head>
@@ -260,24 +260,46 @@
       }
     });
 
-    document.getElementById("gal-photo-input").addEventListener("change", async (e) => {
+document.getElementById("gal-photo-input").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       const preview = document.getElementById("gal-photo-preview");
       if (file) {
         preview.src = URL.createObjectURL(file);
         preview.style.display = "block";
 
+        let photoDate = null;
+
         try {
-          const exif = await exifr.parse(file, ["DateTimeOriginal"]);
-          if (exif && exif.DateTimeOriginal) {
-            const d = exif.DateTimeOriginal;
-            const yyyy = d.getFullYear();
-            const mm = String(d.getMonth() + 1).padStart(2, "0");
-            const dd = String(d.getDate()).padStart(2, "0");
-            document.getElementById("gal-date").value = `${yyyy}-${mm}-${dd}`;
+          if (window.exifr) {
+            const exif = await window.exifr.parse(file, [
+              "DateTimeOriginal",
+              "CreateDate",
+              "ModifyDate"
+            ]);
+            if (exif) {
+              const rawDate = exif.DateTimeOriginal || exif.CreateDate || exif.ModifyDate;
+              if (rawDate instanceof Date && !isNaN(rawDate)) {
+                photoDate = rawDate;
+              } else if (typeof rawDate === "string") {
+                const parsed = new Date(rawDate.replace(/^(\d{4}):(\d{2}):(\d{2})/, "$1-$2-$3"));
+                if (!isNaN(parsed)) photoDate = parsed;
+              }
+            }
           }
         } catch (err) {
-          // Pas de métadonnées EXIF : on garde la date actuelle
+          console.warn("Erreur lecture EXIF :", err);
+        }
+
+        // Repli sur la date du fichier si aucun EXIF trouvé
+        if (!photoDate && file.lastModified) {
+          photoDate = new Date(file.lastModified);
+        }
+
+        if (photoDate && !isNaN(photoDate)) {
+          const yyyy = photoDate.getFullYear();
+          const mm = String(photoDate.getMonth() + 1).padStart(2, "0");
+          const dd = String(photoDate.getDate()).padStart(2, "0");
+          document.getElementById("gal-date").value = `${yyyy}-${mm}-${dd}`;
         }
       } else {
         preview.style.display = "none";
