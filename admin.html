@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js"></script>
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="apple-touch-icon.png" />
 </head>
@@ -259,12 +260,25 @@
       }
     });
 
-    document.getElementById("gal-photo-input").addEventListener("change", (e) => {
+    document.getElementById("gal-photo-input").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       const preview = document.getElementById("gal-photo-preview");
       if (file) {
         preview.src = URL.createObjectURL(file);
         preview.style.display = "block";
+
+        try {
+          const exif = await exifr.parse(file, ["DateTimeOriginal"]);
+          if (exif && exif.DateTimeOriginal) {
+            const d = exif.DateTimeOriginal;
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, "0");
+            const dd = String(d.getDate()).padStart(2, "0");
+            document.getElementById("gal-date").value = `${yyyy}-${mm}-${dd}`;
+          }
+        } catch (err) {
+          // Pas de métadonnées EXIF : on garde la date actuelle
+        }
       } else {
         preview.style.display = "none";
       }
