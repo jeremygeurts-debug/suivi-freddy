@@ -1,132 +1,183 @@
 import { formatWeight, formatShortDate } from "./utils.js";
 
-export function initBentoGalerie(mesures, galerie) {
-  const peseePhotos = (mesures || [])
-    .filter((m) => m.photo_url)
-    .map((m) => ({
-      type: "pesee",
-      date: m.date_mesure,
-      created_at: m.created_at,
-      url: m.photo_url,
-      badge: formatWeight(m.poids_g),
-      caption: m.commentaire || ""
-    }));
+const timeMarkersPlugin = {
+  id: "timeMarkers",
+  beforeDatasetsDraw(chart, args, pluginOptions) {
+    const mesures = pluginOptions.mesures;
+    if (!mesures || mesures.length < 2) return;
 
-  const momentPhotos = (galerie || []).map((g) => ({
-    type: "moment",
-    date: g.date_photo,
-    created_at: g.created_at,
-    url: g.photo_url,
-    badge: null,
-    caption: g.legende || ""
-  }));
+    const { ctx, chartArea, scales } = chart;
+    const xScale = scales.x;
 
-  const allPhotos = [...peseePhotos, ...momentPhotos].sort((a, b) => {
-    if (a.date !== b.date) return b.date.localeCompare(a.date);
-    return (b.created_at || "").localeCompare(a.created_at || "");
-  });
+    ctx.save();
 
-  let currentFilter = "all";
-  let currentIndex = -1;
+    for (let i = 1; i < mesures.length; i++) {
+      const dPrev = new Date(mesures[i - 1].date_mesure + "T12:00:00");
+      const dCurr = new Date(mesures[i].date_mesure + "T12:00:00");
+      if (dCurr <= dPrev) continue;
 
-  const grid = document.getElementById("gallery-grid");
-  const empty = document.getElementById("gallery-empty");
-  const lightbox = document.getElementById("lightbox");
-  const lightboxImg = document.getElementById("lightbox-img");
-  const lightboxCaption = document.getElementById("lightbox-caption");
-  const prevBtn = document.getElementById("lightbox-prev");
-  const nextBtn = document.getElementById("lightbox-next");
+      const xPrev = xScale.getPixelForValue(i - 1);
+      const xCurr = xScale.getPixelForValue(i);
 
-  function getFiltered() {
-    return currentFilter === "all"
-      ? allPhotos
-      : allPhotos.filter((p) => p.type === currentFilter);
-  }
+      let cursor = new Date(dPrev.getFullYear(), dPrev.getMonth() + 1, 1, 12, 0, 0);
 
-  function renderGallery() {
-    const filtered = getFiltered();
-    if (filtered.length === 0) {
-      grid.innerHTML = "";
-      empty.style.display = "block";
-      return;
+      while (cursor <= dCurr) {
+        const ratio = (cursor - dPrev) / (dCurr - dPrev);
+        const x = xPrev + ratio * (xCurr - xPrev);
+        const isYear = cursor.getMonth() === 0;
+
+        ctx.beginPath();
+        ctx.moveTo(x, chartArea.top);
+        ctx.lineTo(x, chartArea.bottom);
+        ctx.lineWidth = isYear ? 1.5 : 1;
+        ctx.strokeStyle = isYear
+          ? "rgba(200, 109, 59, 0.35)"
+          : "rgba(160, 145, 130, 0.25)";
+        ctx.setLineDash(isYear ? [] : [4, 4]);
+        ctx.stroke();
+
+        const label = isYear
+          ? String(cursor.getFullYear())
+          : cursor.toLocaleDateString("fr-BE", { month: "short" });
+
+        ctx.setLineDash([]);
+        ctx.font = isYear
+          ? "700 10px -apple-system, BlinkMacSystemFont, sans-serif"
+          : "500 10px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.fillStyle = isYear
+          ? "rgba(200, 109, 59, 0.75)"
+          : "rgba(130, 118, 108, 0.65)";
+        ctx.textAlign = "left";
+        ctx.fillText(label, x + 4, chartArea.top + 11);
+
+        cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1, 12, 0, 0);
+      }
     }
 
-    empty.style.display = "none";
-    grid.innerHTML = filtered
-      .map(
-        (item, idx) => `
-        <div class="gallery-item" data-index="${idx}">
-          <img src="${item.url}" alt="Freddy" loading="lazy" />
-          ${item.badge ? `<span class="gallery-badge">${item.badge}</span>` : ""}
-        </div>
-      `
-      )
-      .join("");
+    ctx.restore();
   }
+};
 
-  function showLightboxAt(index) {
-    const filtered = getFiltered();
-    if (index < 0 || index >= filtered.length) return;
+function getOrCreateTooltip(chart) {
+  const parent = chart.canvas.parentNode;
+  parent.style.position = "relative";
 
-    currentIndex = index;
-    const item = filtered[index];
-
-    lightboxImg.src = item.url;
-    const parts = [formatShortDate(item.date)];
-    if (item.badge) parts.push(item.badge);
-    if (item.caption) parts.push(item.caption);
-    lightboxCaption.textContent = parts.join(" — ");
-
-    prevBtn.style.display = index > 0 ? "flex" : "none";
-    nextBtn.style.display = index < filtered.length - 1 ? "flex" : "none";
-
-    lightbox.classList.add("open");
-  }
-
-  // Filtres (Toutes / Pesées / Moments)
-  document.querySelectorAll(".filter-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      currentFilter = btn.dataset.filter;
-      document
-        .querySelectorAll(".filter-btn")
-        .forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      renderGallery();
+  let tooltipEl = parent.querySelector(".custom-chart-tooltip");
+  if (!tooltipEl) {
+    tooltipEl = document.createElement("div");
+    tooltipEl.className = "custom-chart-tooltip";
+    Object.assign(tooltipEl.style, {
+      position: "absolute",
+      pointerEvents: "none",
+      background: "rgba(38, 33, 29, 0.92)",
+      color: "#ffffff",
+      borderRadius: "10px",
+      padding: "8px 10px",
+      fontSize: "12px",
+      lineHeight: "1.35",
+      boxShadow: "0 6px 18px rgba(0, 0, 0, 0.22)",
+      transition: "opacity 0.12s ease",
+      opacity: "0",
+      zIndex: "20",
+      textAlign: "center",
+      whiteSpace: "nowrap"
     });
-  });
+    parent.appendChild(tooltipEl);
+  }
+  return tooltipEl;
+}
 
-  // Ouverture Lightbox
-  grid.addEventListener("click", (e) => {
-    const card = e.target.closest(".gallery-item");
-    if (!card) return;
-    showLightboxAt(Number(card.dataset.index));
-  });
+export function initBentoGraphique(mesures, galerie = []) {
+  if (!mesures || mesures.length === 0) return;
 
-  // Navigation flèches
-  prevBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    showLightboxAt(currentIndex - 1);
-  });
-
-  nextBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    showLightboxAt(currentIndex + 1);
-  });
-
-  // Fermeture Lightbox
-  lightbox.addEventListener("click", (e) => {
-    if (e.target.id === "lightbox" || e.target.classList.contains("lightbox-close")) {
-      lightbox.classList.remove("open");
+  const galerieByDate = new Map();
+  for (const g of galerie) {
+    if (g.date_photo && g.photo_url && !galerieByDate.has(g.date_photo)) {
+      galerieByDate.set(g.date_photo, g.photo_url);
     }
-  });
+  }
 
-  // Navigation clavier (ordinateur)
-  document.addEventListener("keydown", (e) => {
-    if (!lightbox.classList.contains("open")) return;
-    if (e.key === "ArrowLeft") showLightboxAt(currentIndex - 1);
-    if (e.key === "ArrowRight") showLightboxAt(currentIndex + 1);
-    if (e.key === "Escape") lightbox.classList.remove("open");
-  });
+  const ctx = document.getElementById("growthChart").getContext("2d");
+  new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: mesures.map((m) => formatShortDate(m.date_mesure)),
+      datasets: [
+        {
+          label: "Poids",
+          data: mesures.map((m) => m.poids_g),
+          borderColor: "#c86d3b",
+          backgroundColor: "rgba(200, 109, 59, 0.12)",
+          borderWidth: 3,
+          pointBackgroundColor: "#ffffff",
+          pointBorderColor: "#c86d3b",
+          pointBorderWidth: 2.5,
+          pointRadius: 5,
+          tension: 0.3,
+          fill: true
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        timeMarkers: { mesures },
+        tooltip: {
+          enabled: false,
+          external: (context) => {
+            const { chart, tooltip } = context;
+            const tooltipEl = getOrCreateTooltip(chart);
 
-  renderGallery();
+            if (tooltip.opacity === 0) {
+              tooltipEl.style.opacity = "0";
+              return;
+            }
+
+            const dataIndex = tooltip.dataPoints?.[0]?.dataIndex;
+            const mesure = mesures[dataIndex];
+            if (!mesure) return;
+
+            const photoUrl = mesure.photo_url || galerieByDate.get(mesure.date_mesure) || null;
+
+            tooltipEl.innerHTML = `
+              ${photoUrl ? `<img src="${photoUrl}" alt="Freddy" style="display:block; width:88px; height:88px; object-fit:cover; border-radius:6px; margin:0 auto 6px;" />` : ""}
+              <div style="font-weight:700;">${formatShortDate(mesure.date_mesure)}</div>
+              <div style="color:#f3c8ae; font-weight:600;">${formatWeight(mesure.poids_g)}</div>
+            `;
+
+            tooltipEl.style.opacity = "1";
+
+            const w = tooltipEl.offsetWidth;
+            const h = tooltipEl.offsetHeight;
+            const maxW = chart.canvas.parentNode.clientWidth;
+
+            let left = tooltip.caretX - w / 2;
+            left = Math.max(6, Math.min(left, maxW - w - 6));
+
+            let top = tooltip.caretY - h - 12;
+            if (top < 4) {
+              top = tooltip.caretY + 12;
+            }
+
+            tooltipEl.style.left = `${left}px`;
+            tooltipEl.style.top = `${top}px`;
+          }
+        }
+      },
+      scales: {
+        y: {
+          ticks: {
+            callback: (val) => formatWeight(val)
+          },
+          grid: { color: "rgba(232, 223, 213, 0.6)" }
+        },
+        x: {
+          grid: { display: false }
+        }
+      }
+    },
+    plugins: [timeMarkersPlugin]
+  });
 }
