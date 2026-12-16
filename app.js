@@ -21,7 +21,7 @@ async function loadApp() {
   const galerie = galerieRes.error ? [] : galerieRes.data || [];
 
   initBentoInfos(mesures);
-  initBentoGraphique(mesures);
+  initBentoGraphique(mesures, galerie);
   initBentoGalerie(mesures, galerie);
 }
 
