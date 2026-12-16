@@ -19,7 +19,6 @@ const timeMarkersPlugin = {
       const xPrev = xScale.getPixelForValue(i - 1);
       const xCurr = xScale.getPixelForValue(i);
 
-      // Premier jour du mois suivant la pesée précédente
       let cursor = new Date(dPrev.getFullYear(), dPrev.getMonth() + 1, 1, 12, 0, 0);
 
       while (cursor <= dCurr) {
@@ -27,7 +26,6 @@ const timeMarkersPlugin = {
         const x = xPrev + ratio * (xCurr - xPrev);
         const isYear = cursor.getMonth() === 0;
 
-        // Ligne verticale
         ctx.beginPath();
         ctx.moveTo(x, chartArea.top);
         ctx.lineTo(x, chartArea.bottom);
@@ -38,7 +36,6 @@ const timeMarkersPlugin = {
         ctx.setLineDash(isYear ? [] : [4, 4]);
         ctx.stroke();
 
-        // Étiquette discrète en haut de la ligne
         const label = isYear
           ? String(cursor.getFullYear())
           : cursor.toLocaleDateString("fr-BE", { month: "short" });
@@ -61,8 +58,45 @@ const timeMarkersPlugin = {
   }
 };
 
-export function initBentoGraphique(mesures) {
+function getOrCreateTooltip(chart) {
+  const parent = chart.canvas.parentNode;
+  parent.style.position = "relative";
+
+  let tooltipEl = parent.querySelector(".custom-chart-tooltip");
+  if (!tooltipEl) {
+    tooltipEl = document.createElement("div");
+    tooltipEl.className = "custom-chart-tooltip";
+    Object.assign(tooltipEl.style, {
+      position: "absolute",
+      pointerEvents: "none",
+      background: "rgba(38, 33, 29, 0.92)",
+      color: "#ffffff",
+      borderRadius: "10px",
+      padding: "8px 10px",
+      fontSize: "12px",
+      lineHeight: "1.35",
+      boxShadow: "0 6px 18px rgba(0, 0, 0, 0.22)",
+      transition: "opacity 0.12s ease",
+      opacity: "0",
+      zIndex: "20",
+      textAlign: "center",
+      whiteSpace: "nowrap"
+    });
+    parent.appendChild(tooltipEl);
+  }
+  return tooltipEl;
+}
+
+export function initBentoGraphique(mesures, galerie = []) {
   if (!mesures || mesures.length === 0) return;
+
+  // Index rapide des photos libres par date
+  const galerieByDate = new Map();
+  for (const g of galerie) {
+    if (g.date_photo && g.photo_url && !galerieByDate.has(g.date_photo)) {
+      galerieByDate.set(g.date_photo, g.photo_url);
+    }
+  }
 
   const ctx = document.getElementById("growthChart").getContext("2d");
   new Chart(ctx, {
@@ -92,8 +126,45 @@ export function initBentoGraphique(mesures) {
         legend: { display: false },
         timeMarkers: { mesures },
         tooltip: {
-          callbacks: {
-            label: (ctx) => formatWeight(ctx.parsed.y)
+          enabled: false,
+          external: (context) => {
+            const { chart, tooltip } = context;
+            const tooltipEl = getOrCreateTooltip(chart);
+
+            if (tooltip.opacity === 0) {
+              tooltipEl.style.opacity = "0";
+              return;
+            }
+
+            const dataIndex = tooltip.dataPoints?.[0]?.dataIndex;
+            const mesure = mesures[dataIndex];
+            if (!mesure) return;
+
+            const photoUrl = mesure.photo_url || galerieByDate.get(mesure.date_mesure) || null;
+
+            tooltipEl.innerHTML = `
+              ${photoUrl ? `<img src="${photoUrl}" alt="Freddy" style="display:block; width:88px; height:88px; object-fit:cover; border-radius:6px; margin:0 auto 6px;" />` : ""}
+              <div style="font-weight:700;">${formatShortDate(mesure.date_mesure)}</div>
+              <div style="color:#f3c8ae; font-weight:600;">${formatWeight(mesure.poids_g)}</div>
+            `;
+
+            tooltipEl.style.opacity = "1";
+
+            // Positionnement intelligent pour éviter que l'infobulle ne sorte du cadre
+            const w = tooltipEl.offsetWidth;
+            const h = tooltipEl.offsetHeight;
+            const maxW = chart.canvas.parentNode.clientWidth;
+
+            let left = tooltip.caretX - w / 2;
+            left = Math.max(6, Math.min(left, maxW - w - 6));
+
+            let top = tooltip.caretY - h - 12;
+            if (top < 4) {
+              top = tooltip.caretY + 12;
+            }
+
+            tooltipEl.style.left = `${left}px`;
+            tooltipEl.style.top = `${top}px`;
           }
         }
       },
