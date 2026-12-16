@@ -17,6 +17,35 @@
       color: var(--muted);
       margin-left: 3px;
     }
+    .stats-bento {
+      position: relative;
+    }
+    .bento-admin-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 1.1rem;
+      font-weight: 600;
+      line-height: 1;
+      transition: all 0.15s ease;
+    }
+    .bento-admin-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent-dark);
+      background: var(--accent-soft);
+    }
+    .bento-admin-btn.corner {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+    }
   </style>
 </head>
 <body>
