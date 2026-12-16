@@ -13,277 +13,260 @@
 </head>
 <body>
   <div class="container">
-    <header>
-      <h1 id="site-title">Croissance de Freddy</h1>
-      <p>Journal de bord et évolution d'un Maine Coon</p>
-    </header>
+    <!-- Bloc haut : Logo + Stats regroupées -->
+    <section class="hero-bento">
+      <div class="logo-box">
+        <img src="apple-touch-icon.png" alt="Freddy" class="logo-img" />
+      </div>
 
-    <section class="stats-grid">
-      <div class="card">
-        <div class="stat-label">Âge actuel</div>
-        <div class="stat-value" id="stat-age">—</div>
-        <div class="stat-sub" id="stat-birth"></div>
-      </div>
-      <div class="card">
-        <div class="stat-label">Dernier poids</div>
-        <div class="stat-value" id="stat-weight">—</div>
-        <div class="stat-sub" id="stat-last-date">En attente de pesée</div>
-      </div>
-      <div class="card">
-        <div class="stat-label">Évolution récente</div>
-        <div class="stat-value" id="stat-diff">—</div>
-        <div class="stat-sub" id="stat-count">0 pesée enregistrée</div>
+      <div class="card stats-bento">
+        <div class="stat-row">
+          <div class="stat-age-val" id="stat-age">—</div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-weight-val" id="stat-weight">—</div>
+          <div class="stat-sub-inline" id="stat-last-date">En attente de pesée</div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-diff-val" id="stat-diff">—</div>
+          <div class="stat-sub-inline" id="stat-days"></div>
+        </div>
       </div>
     </section>
 
-    <section class="card chart-card">
+    <!-- Bloc milieu : Graphique -->
+    <section class="card">
       <div class="chart-header">
-        <h2>Courbe de poids</h2>
-        <label class="toggle-ref">
-          <input type="checkbox" id="toggle-ref-curve" checked />
-          Afficher la moyenne Maine Coon (mâle)
-        </label>
+        <h2>Courbe de croissance</h2>
       </div>
-      <div class="chart-wrapper">
+      <div class="chart-wrap">
         <canvas id="growthChart"></canvas>
       </div>
     </section>
 
-    <section>
-      <h2 class="section-title">Album des pesées</h2>
-      <div class="gallery-grid" id="gallery">
-        <p style="color: var(--muted); margin-top: 12px;">Chargement des données...</p>
+    <!-- Bloc bas : Galerie adaptative avec filtres -->
+    <section class="card">
+      <div class="gallery-header">
+        <h2>Galerie</h2>
+        <div class="filter-pills">
+          <button type="button" class="filter-btn active" onclick="setFilter('all', this)">Toutes</button>
+          <button type="button" class="filter-btn" onclick="setFilter('pesee', this)">Pesées</button>
+          <button type="button" class="filter-btn" onclick="setFilter('moment', this)">Moments</button>
+        </div>
       </div>
+      <div id="gallery-grid" class="gallery-grid"></div>
+      <div id="gallery-empty" class="empty-state" style="display: none;">Aucune photo dans cette catégorie.</div>
     </section>
-
-    <footer>
-      <a href="admin.html">Ajouter une pesée</a>
-    </footer>
   </div>
 
-  <!-- Fenêtre agrandie au clic sur une photo ou un point du graphique -->
-  <div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
-    <div class="lightbox-content">
-      <button class="lightbox-close" onclick="closeLightbox()">&times;</button>
-      <img id="lb-img" src="" alt="Photo de Freddy" />
-      <div class="lightbox-details">
-        <div class="photo-date" id="lb-date"></div>
-        <div style="font-size: 1.25rem; font-weight: 700; margin: 4px 0;" id="lb-weight"></div>
-        <p id="lb-comment" style="color: var(--muted);"></p>
-      </div>
-    </div>
+  <!-- Lightbox plein écran -->
+  <div id="lightbox" class="lightbox" onclick="closeLightbox(event)">
+    <button type="button" class="lightbox-close" onclick="closeLightbox(event)">✕</button>
+    <img id="lightbox-img" src="" alt="Photo de Freddy" />
+    <div id="lightbox-caption" class="lightbox-caption"></div>
   </div>
 
   <script>
     const supabaseClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
-    let chartInstance = null;
-    let allMeasures = [];
+    let allPhotos = [];
+    let currentFilter = "all";
 
-    document.getElementById("site-title").textContent = `Croissance de ${CONFIG.NOM_CHAT}`;
-
-    // Courbe indicative (âge en mois -> poids moyen en kg pour un Maine Coon mâle)
-    const REF_POINTS = [
-      [2, 1.2], [3, 2.0], [4, 2.8], [5, 3.6], [6, 4.3],
-      [9, 5.8], [12, 6.8], [18, 7.8], [24, 8.5], [36, 9.2], [48, 9.5]
-    ];
-
-    function getReferenceWeightKg(ageMonths) {
-      if (ageMonths <= REF_POINTS[0][0]) return REF_POINTS[0][1];
-      for (let i = 0; i < REF_POINTS.length - 1; i++) {
-        const [m1, w1] = REF_POINTS[i];
-        const [m2, w2] = REF_POINTS[i + 1];
-        if (ageMonths >= m1 && ageMonths <= m2) {
-          const ratio = (ageMonths - m1) / (m2 - m1);
-          return +(w1 + ratio * (w2 - w1)).toFixed(2);
-        }
+    function formatWeight(grams, showSign = false) {
+      const abs = Math.abs(grams);
+      const sign = showSign ? (grams >= 0 ? "+" : "-") : (grams < 0 ? "-" : "");
+      if (abs >= 1000) {
+        const kg = (abs / 1000).toFixed(2).replace(".", ",").replace(/,00$/, "").replace(/(,\d)0$/, "$1");
+        return `${sign}${kg} Kg`;
       }
-      return REF_POINTS[REF_POINTS.length - 1][1];
+      return `${sign}${Math.round(abs)} gr`;
     }
 
-    function formatDateFR(isoDate) {
-      return new Date(isoDate + "T12:00:00").toLocaleDateString("fr-BE", {
-        day: "numeric", month: "long", year: "numeric"
-      });
+    function formatShortDate(dateStr) {
+      const d = new Date(dateStr + "T12:00:00");
+      return d.toLocaleDateString("fr-BE", { day: "2-digit", month: "2-digit", year: "2-digit" });
     }
 
-    function formatWeight(grams) {
-      return (grams / 1000).toFixed(2).replace(".", ",") + " kg";
-    }
-
-    function computeAgeText(birthIso) {
-      const birth = new Date(birthIso + "T12:00:00");
+    function computeAge(birthDateStr) {
+      if (!birthDateStr) return "Freddy";
+      const birth = new Date(birthDateStr + "T12:00:00");
       const now = new Date();
       let months = (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth());
       if (now.getDate() < birth.getDate()) months--;
-      if (months < 12) return `${months} mois`;
-      const years = Math.floor(months / 12);
-      const rem = months % 12;
-      return rem > 0 ? `${years} an${years > 1 ? "s" : ""} et ${rem} mois` : `${years} an${years > 1 ? "s" : ""}`;
-    }
+      if (months < 0) months = 0;
 
-    function ageInMonthsAt(dateIso) {
-      const birth = new Date(CONFIG.DATE_NAISSANCE + "T12:00:00");
-      const target = new Date(dateIso + "T12:00:00");
-      return (target - birth) / (1000 * 60 * 60 * 24 * 30.4375);
-    }
-
-    function renderStats(data) {
-      document.getElementById("stat-age").textContent = computeAgeText(CONFIG.DATE_NAISSANCE);
-      document.getElementById("stat-birth").textContent = `Né le ${formatDateFR(CONFIG.DATE_NAISSANCE)}`;
-      document.getElementById("stat-count").textContent = `${data.length} pesée${data.length > 1 ? "s" : ""} enregistrée${data.length > 1 ? "s" : ""}`;
-
-      if (data.length === 0) return;
-
-      const last = data[data.length - 1];
-      document.getElementById("stat-weight").textContent = formatWeight(last.poids_g);
-      document.getElementById("stat-last-date").textContent = `Le ${formatDateFR(last.date_mesure)}`;
-
-      if (data.length >= 2) {
-        const prev = data[data.length - 2];
-        const diff = last.poids_g - prev.poids_g;
-        const sign = diff >= 0 ? "+" : "";
-        document.getElementById("stat-diff").textContent = `${sign}${diff} g`;
-      } else {
-        document.getElementById("stat-diff").textContent = "Première pesée";
+      if (months >= 12) {
+        const years = Math.floor(months / 12);
+        const remMonths = months % 12;
+        return remMonths > 0
+          ? `${years} an${years > 1 ? "s" : ""} ${remMonths} mois`
+          : `${years} an${years > 1 ? "s" : ""}`;
       }
+      return `${months} mois`;
     }
 
-    function renderChart(data) {
-      const ctx = document.getElementById("growthChart").getContext("2d");
-      const showRef = document.getElementById("toggle-ref-curve").checked;
+    function renderGallery() {
+      const grid = document.getElementById("gallery-grid");
+      const empty = document.getElementById("gallery-empty");
+      const filtered = currentFilter === "all"
+        ? allPhotos
+        : allPhotos.filter(p => p.type === currentFilter);
 
-      const labels = data.map(d => new Date(d.date_mesure + "T12:00:00").toLocaleDateString("fr-BE", { day: "2-digit", month: "short" }));
-      const weightsKg = data.map(d => +(d.poids_g / 1000).toFixed(2));
-      const refKg = data.map(d => getReferenceWeightKg(ageInMonthsAt(d.date_mesure)));
-
-      const datasets = [{
-        label: `Poids de ${CONFIG.NOM_CHAT} (kg)`,
-        data: weightsKg,
-        borderColor: "#c86d3b",
-        backgroundColor: "rgba(200, 109, 59, 0.14)",
-        borderWidth: 3,
-        pointRadius: 6,
-        pointHoverRadius: 8,
-        pointBackgroundColor: "#ffffff",
-        pointBorderColor: "#c86d3b",
-        pointBorderWidth: 2.5,
-        fill: true,
-        tension: 0.3
-      }];
-
-      if (showRef) {
-        datasets.push({
-          label: "Moyenne indicative Maine Coon mâle (kg)",
-          data: refKg,
-          borderColor: "#a89f96",
-          borderWidth: 2,
-          borderDash: [6, 6],
-          pointRadius: 0,
-          fill: false,
-          tension: 0.3
-        });
-      }
-
-      if (chartInstance) chartInstance.destroy();
-
-      chartInstance = new Chart(ctx, {
-        type: "line",
-        data: { labels, datasets },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          onClick: (_, elements) => {
-            if (elements.length > 0 && elements[0].datasetIndex === 0) {
-              openLightbox(data[elements[0].index]);
-            }
-          },
-          plugins: {
-            legend: { position: "bottom" },
-            tooltip: {
-              callbacks: {
-                afterBody: (items) => {
-                  const idx = items[0].dataIndex;
-                  const note = data[idx]?.commentaire;
-                  return note ? `\nNote : ${note}` : "";
-                }
-              }
-            }
-          },
-          scales: {
-            y: {
-              beginAtZero: true,
-              ticks: { callback: val => val + " kg" }
-            }
-          }
-        }
-      });
-    }
-
-    function renderGallery(data) {
-      const container = document.getElementById("gallery");
-      if (data.length === 0) {
-        container.innerHTML = `<p style="color: var(--muted);">Aucune pesée pour le moment. Rendez-vous sur <a href="admin.html">la page d'ajout</a> pour commencer !</p>`;
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        empty.style.display = "block";
         return;
       }
 
-      // Affichage du plus récent au plus ancien
-      const reversed = [...data].reverse();
-      container.innerHTML = reversed.map(item => `
-        <article class="photo-card" onclick='openLightbox(${JSON.stringify(item).replace(/'/g, "&apos;")})'>
-          <div class="photo-thumb-wrap">
-            ${item.photo_url
-              ? `<img src="${item.photo_url}" alt="Freddy le ${item.date_mesure}" loading="lazy" />`
-              : `<div class="no-photo">Pas de photo</div>`}
-            <span class="weight-badge">${formatWeight(item.poids_g)}</span>
-          </div>
-          <div class="photo-info">
-            <div class="photo-date">${formatDateFR(item.date_mesure)}</div>
-            ${item.commentaire ? `<p class="photo-comment">${item.commentaire}</p>` : ""}
-          </div>
-        </article>
+      empty.style.display = "none";
+      grid.innerHTML = filtered.map((item, idx) => `
+        <div class="gallery-item" onclick="openLightbox(${idx})">
+          <img src="${item.url}" alt="Freddy" loading="lazy" />
+          ${item.badge ? `<span class="gallery-badge">${item.badge}</span>` : ""}
+        </div>
       `).join("");
     }
 
-    function openLightbox(item) {
-      const lb = document.getElementById("lightbox");
-      const img = document.getElementById("lb-img");
-      if (item.photo_url) {
-        img.src = item.photo_url;
-        img.style.display = "block";
-      } else {
-        img.style.display = "none";
-      }
-      document.getElementById("lb-date").textContent = formatDateFR(item.date_mesure);
-      document.getElementById("lb-weight").textContent = formatWeight(item.poids_g);
-      document.getElementById("lb-comment").textContent = item.commentaire || "";
-      lb.classList.add("open");
+    function setFilter(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderGallery();
+    }
+
+    function openLightbox(index) {
+      const filtered = currentFilter === "all"
+        ? allPhotos
+        : allPhotos.filter(p => p.type === currentFilter);
+      const item = filtered[index];
+      if (!item) return;
+
+      document.getElementById("lightbox-img").src = item.url;
+      const parts = [formatShortDate(item.date)];
+      if (item.badge) parts.push(item.badge);
+      if (item.caption) parts.push(item.caption);
+      document.getElementById("lightbox-caption").textContent = parts.join(" — ");
+      document.getElementById("lightbox").classList.add("open");
     }
 
     function closeLightbox(e) {
-      if (!e || e.target.id === "lightbox") {
+      if (e.target.id === "lightbox" || e.target.classList.contains("lightbox-close")) {
         document.getElementById("lightbox").classList.remove("open");
       }
     }
 
-    document.getElementById("toggle-ref-curve").addEventListener("change", () => {
-      renderChart(allMeasures);
-    });
-
     async function loadData() {
-      const { data, error } = await supabaseClient
+      document.getElementById("stat-age").textContent = computeAge(CONFIG.BIRTH_DATE);
+
+      const { data: mesures, error } = await supabaseClient
         .from("mesures")
         .select("*")
-        .order("date_mesure", { ascending: true });
+        .order("date_mesure", { ascending: true })
+        .order("created_at", { ascending: true });
 
-      if (error) {
-        document.getElementById("gallery").innerHTML = `<p style="color: var(--danger);">Erreur de chargement : ${error.message}</p>`;
-        return;
+      if (!error && mesures && mesures.length > 0) {
+        const last = mesures[mesures.length - 1];
+        document.getElementById("stat-weight").textContent = formatWeight(last.poids_g);
+        document.getElementById("stat-last-date").textContent = `(le ${formatShortDate(last.date_mesure)})`;
+
+        if (mesures.length >= 2) {
+          const prev = mesures[mesures.length - 2];
+          const diffG = last.poids_g - prev.poids_g;
+          const dLast = new Date(last.date_mesure + "T12:00:00");
+          const dPrev = new Date(prev.date_mesure + "T12:00:00");
+          const days = Math.round((dLast - dPrev) / (1000 * 60 * 60 * 24));
+
+          document.getElementById("stat-diff").textContent = formatWeight(diffG, true);
+          document.getElementById("stat-days").textContent = days === 0
+            ? "le même jour"
+            : `en ${days} jour${days > 1 ? "s" : ""}`;
+        } else {
+          document.getElementById("stat-diff").textContent = "—";
+          document.getElementById("stat-days").textContent = "1re pesée";
+        }
+
+        // Graphique
+        const ctx = document.getElementById("growthChart").getContext("2d");
+        new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: mesures.map(m => formatShortDate(m.date_mesure)),
+            datasets: [{
+              label: "Poids",
+              data: mesures.map(m => m.poids_g),
+              borderColor: "#c86d3b",
+              backgroundColor: "rgba(200, 109, 59, 0.12)",
+              borderWidth: 3,
+              pointBackgroundColor: "#ffffff",
+              pointBorderColor: "#c86d3b",
+              pointBorderWidth: 2.5,
+              pointRadius: 5,
+              tension: 0.3,
+              fill: true
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => formatWeight(ctx.parsed.y)
+                }
+              }
+            },
+            scales: {
+              y: {
+                ticks: {
+                  callback: (val) => formatWeight(val)
+                },
+                grid: { color: "rgba(232, 223, 213, 0.6)" }
+              },
+              x: {
+                grid: { display: false }
+              }
+            }
+          }
+        });
       }
 
-      allMeasures = data || [];
-      renderStats(allMeasures);
-      renderChart(allMeasures);
-      renderGallery(allMeasures);
+      // Photos des pesées
+      const peseePhotos = (mesures || [])
+        .filter(m => m.photo_url)
+        .map(m => ({
+          type: "pesee",
+          date: m.date_mesure,
+          created_at: m.created_at,
+          url: m.photo_url,
+          badge: formatWeight(m.poids_g),
+          caption: m.commentaire || ""
+        }));
+
+      // Photos libres (table galerie)
+      let momentPhotos = [];
+      const { data: galerie } = await supabaseClient
+        .from("galerie")
+        .select("*")
+        .order("date_photo", { ascending: false })
+        .order("created_at", { ascending: false });
+
+      if (galerie) {
+        momentPhotos = galerie.map(g => ({
+          type: "moment",
+          date: g.date_photo,
+          created_at: g.created_at,
+          url: g.photo_url,
+          badge: null,
+          caption: g.legende || ""
+        }));
+      }
+
+      allPhotos = [...peseePhotos, ...momentPhotos].sort((a, b) => {
+        if (a.date !== b.date) return b.date.localeCompare(a.date);
+        return (b.created_at || "").localeCompare(a.created_at || "");
+      });
+
+      renderGallery();
     }
 
     loadData();
