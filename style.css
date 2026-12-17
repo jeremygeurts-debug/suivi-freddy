@@ -139,6 +139,12 @@ body {
     height: 320px;
   }
 }
+@media (max-width: 600px) {
+  .hero-bento {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 
 /* --- Galerie & Filtres --- */
 .gallery-header {
