@@ -65,13 +65,13 @@ body {
 
 .logo-img {
   width: 100%;
-  max-width: 175px;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  border-radius: 26px;
-  border: 1px solid var(--border);
-  box-shadow: 0 4px 14px rgba(44, 36, 32, 0.06);
-  display: block;
+  max-width: 140px;
+  height: auto;
+  object-fit: contain;
+  border-radius: 0;
+  filter: drop-shadow(0 4px 10px rgba(45, 35, 28, 0.14));
+  border: none;
+  background: transparent;
 }
 
 .stats-bento {
