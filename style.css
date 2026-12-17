@@ -52,21 +52,21 @@ body {
   display: grid;
   grid-template-columns: minmax(105px, 0.72fr) 1.28fr;
   gap: 16px;
-  align-items: center;
+  align-items: stretch;
 }
 
 .logo-box {
+  position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
 }
 
 .logo-img {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  max-width: 140px;
-  height: auto;
+  height: 100%;
   object-fit: contain;
   border-radius: 0;
   filter: drop-shadow(0 4px 10px rgba(45, 35, 28, 0.14));
