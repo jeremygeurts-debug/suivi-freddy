@@ -1,4 +1,6 @@
-    const supabaseClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
+    const supabaseClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY, {
+      auth: { experimental: { passkey: true } }
+    });
     let currentMode = "scale";
     let computedGrams = null;
     let lastKnownWeightG = null;
@@ -480,6 +482,43 @@ document.getElementById("gal-photo-input").addEventListener("change", async (e) 
       if (error) showStatus("Identifiants incorrects.", "error");
       else checkSession();
     });
+
+    // Connexion par passkey (Face ID / Touch ID), liée à l'adresse principale du site
+    const passkeyLoginBtn = document.getElementById("passkey-login-btn");
+    const passkeyRegisterBtn = document.getElementById("passkey-register-btn");
+
+    if (window.PublicKeyCredential) {
+      passkeyLoginBtn.style.display = "block";
+      passkeyRegisterBtn.style.display = "block";
+    }
+
+    async function runPasskey(btn, action, failureText, onSuccess) {
+      clearStatus();
+      btn.disabled = true;
+      try {
+        const { error } = await action();
+        if (error) throw error;
+        onSuccess();
+      } catch (err) {
+        showStatus(`${failureText} (${err.message})`, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    passkeyLoginBtn.addEventListener("click", () => runPasskey(
+      passkeyLoginBtn,
+      () => supabaseClient.auth.signInWithPasskey(),
+      "Connexion avec Face ID impossible. Utilisez le mot de passe.",
+      checkSession
+    ));
+
+    passkeyRegisterBtn.addEventListener("click", () => runPasskey(
+      passkeyRegisterBtn,
+      () => supabaseClient.auth.registerPasskey(),
+      "Activation impossible.",
+      () => showStatus("Face ID / Touch ID est activé.", "success")
+    ));
 
     async function logout() {
       await supabaseClient.auth.signOut();
