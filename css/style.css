@@ -592,3 +592,18 @@ textarea:focus {
     .lightbox-next {
       right: 14px;
     }
+
+/* --- iOS : empêche les champs date de dépasser de leur cadre --- */
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 50px;
+}
+
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 1.5em;
+}
