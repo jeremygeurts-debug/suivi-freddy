@@ -1,4 +1,4 @@
-import { formatWeight, formatShortDate } from "../utils.js";
+import { formatWeight, formatShortDate, escapeHtml } from "../utils.js";
 
 export function initBentoGalerie(mesures, galerie) {
   const peseePhotos = (mesures || [])
@@ -56,7 +56,7 @@ export function initBentoGalerie(mesures, galerie) {
       .map(
         (item, idx) => `
         <div class="gallery-item" data-index="${idx}">
-          <img src="${item.url}" alt="Freddy" loading="lazy" />
+          <img src="${escapeHtml(item.url)}" alt="Freddy" loading="lazy" />
           ${item.badge ? `<span class="gallery-badge">${item.badge}</span>` : ""}
         </div>
       `

@@ -3,6 +3,14 @@ import { initBentoInfos } from "./bento/infos.js";
 import { initBentoGraphique } from "./bento/graphique.js";
 import { initBentoGalerie } from "./bento/galerie.js";
 
+function showLoadError() {
+  const el = document.createElement("div");
+  el.className = "status-msg error";
+  el.setAttribute("role", "alert");
+  el.textContent = "Impossible de charger toutes les données. Vérifiez la connexion, puis rechargez la page.";
+  document.querySelector(".container").prepend(el);
+}
+
 async function loadApp() {
   const [mesuresRes, galerieRes] = await Promise.all([
     supabaseClient
@@ -19,6 +27,8 @@ async function loadApp() {
 
   const mesures = mesuresRes.error ? [] : mesuresRes.data || [];
   const galerie = galerieRes.error ? [] : galerieRes.data || [];
+
+  if (mesuresRes.error || galerieRes.error) showLoadError();
 
   initBentoInfos(mesures);
   initBentoGraphique(mesures, galerie);

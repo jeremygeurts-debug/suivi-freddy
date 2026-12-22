@@ -3,6 +3,10 @@ export const supabaseClient = window.supabase.createClient(
   CONFIG.SUPABASE_KEY
 );
 
+export function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 export function formatWeight(grams, showSign = false) {
   const abs = Math.abs(grams);
   const sign = showSign ? (grams >= 0 ? "+" : "-") : (grams < 0 ? "-" : "");

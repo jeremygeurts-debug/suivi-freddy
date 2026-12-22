@@ -6,7 +6,35 @@
     let editingId = null;
     let editingOldPhotoUrl = null;
 
-    const todayStr = new Date().toISOString().split("T")[0];
+    // Date du jour à l'heure locale (toISOString donne la date UTC)
+    function localToday() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    const todayStr = localToday();
+
+    const PAGE_SIZE = 10;
+    let measuresLimit = PAGE_SIZE;
+    let galerieLimit = PAGE_SIZE;
+    let galerieItems = [];
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function showMoreButton(container, onClick) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-secondary";
+      btn.style.marginTop = "12px";
+      btn.textContent = "Voir plus";
+      btn.addEventListener("click", () => { btn.disabled = true; onClick(); });
+      container.appendChild(btn);
+    }
+
+    function showListError(container) {
+      container.innerHTML = `<p style="color: var(--danger); font-size: 0.9rem;">Impossible de charger la liste. Vérifiez la connexion, puis rechargez la page.</p>`;
+    }
     document.getElementById("date_mesure").value = todayStr;
     document.getElementById("gal-date").value = todayStr;
 
@@ -194,7 +222,7 @@ document.getElementById("gal-photo-input").addEventListener("change", async (e) 
       editingId = null;
       editingOldPhotoUrl = null;
       document.getElementById("edit-banner").classList.remove("active");
-      document.getElementById("date_mesure").value = new Date().toISOString().split("T")[0];
+      document.getElementById("date_mesure").value = localToday();
       document.getElementById("poids_seul").value = "";
       document.getElementById("poids_avec").value = "";
       document.getElementById("poids_direct").value = "";
@@ -346,20 +374,21 @@ document.getElementById("gal-photo-input").addEventListener("change", async (e) 
         .select("*")
         .order("date_mesure", { ascending: false })
         .order("created_at", { ascending: false })
-        .limit(10);
+        .limit(measuresLimit + 1);
 
       const container = document.getElementById("recent-list");
-      if (error || !data || data.length === 0) {
+      if (error) return showListError(container);
+      if (!data || data.length === 0) {
         container.innerHTML = `<p style="color: var(--muted); font-size: 0.9rem;">Aucune pesée enregistrée.</p>`;
         recentItems = [];
         lastKnownWeightG = null;
         return;
       }
 
-      recentItems = data;
+      recentItems = data.slice(0, measuresLimit);
       lastKnownWeightG = data[0].poids_g;
 
-      container.innerHTML = data.map(item => `
+      container.innerHTML = recentItems.map(item => `
         <div class="recent-item">
           <div>
             <strong>${formatWeight(item.poids_g)}</strong>
@@ -368,10 +397,13 @@ document.getElementById("gal-photo-input").addEventListener("change", async (e) 
           </div>
           <div class="recent-actions">
             <button type="button" class="btn-edit" onclick="startEdit(${item.id})">Modifier</button>
-            <button type="button" class="btn-delete" onclick="deleteMeasure(${item.id}, '${item.photo_url || ""}')">Supprimer</button>
+            <button type="button" class="btn-delete" onclick="deleteMeasure(${item.id})">Supprimer</button>
           </div>
         </div>
       `).join("");
+      if (data.length > measuresLimit) {
+        showMoreButton(container, () => { measuresLimit += PAGE_SIZE; loadRecentMeasures(); });
+      }
     }
 
     async function loadRecentGalerie() {
@@ -380,29 +412,36 @@ document.getElementById("gal-photo-input").addEventListener("change", async (e) 
         .select("*")
         .order("date_photo", { ascending: false })
         .order("created_at", { ascending: false })
-        .limit(10);
+        .limit(galerieLimit + 1);
 
       const container = document.getElementById("galerie-recent-list");
-      if (error || !data || data.length === 0) {
+      if (error) return showListError(container);
+      if (!data || data.length === 0) {
         container.innerHTML = `<p style="color: var(--muted); font-size: 0.9rem;">Aucune photo libre enregistrée.</p>`;
         return;
       }
 
-      container.innerHTML = data.map(item => `
+      galerieItems = data.slice(0, galerieLimit);
+
+      container.innerHTML = galerieItems.map(item => `
         <div class="recent-item">
           <div style="display: flex; align-items: center; gap: 10px;">
-            <img src="${item.photo_url}" style="width: 42px; height: 42px; border-radius: 8px; object-fit: cover;" />
+            <img src="${escapeHtml(item.photo_url)}" style="width: 42px; height: 42px; border-radius: 8px; object-fit: cover;" />
             <div>
               <strong>${new Date(item.date_photo + "T12:00:00").toLocaleDateString("fr-BE")}</strong>
-              ${item.legende ? `<div style="color: var(--muted); font-size: 0.84rem;">${item.legende}</div>` : ""}
+              ${item.legende ? `<div style="color: var(--muted); font-size: 0.84rem;">${escapeHtml(item.legende)}</div>` : ""}
             </div>
           </div>
-          <button type="button" class="btn-delete" onclick="deleteGaleriePhoto(${item.id}, '${item.photo_url}')">Supprimer</button>
+          <button type="button" class="btn-delete" onclick="deleteGaleriePhoto(${item.id})">Supprimer</button>
         </div>
       `).join("");
+      if (data.length > galerieLimit) {
+        showMoreButton(container, () => { galerieLimit += PAGE_SIZE; loadRecentGalerie(); });
+      }
     }
 
-    async function deleteMeasure(id, photoUrl) {
+    async function deleteMeasure(id) {
+      const photoUrl = recentItems.find(x => x.id === id)?.photo_url;
       if (!confirm("Supprimer cette pesée ?")) return;
       const { error } = await supabaseClient.from("mesures").delete().eq("id", id);
       if (error) return showStatus("Erreur : " + error.message, "error");
@@ -414,7 +453,8 @@ document.getElementById("gal-photo-input").addEventListener("change", async (e) 
       loadRecentMeasures();
     }
 
-    async function deleteGaleriePhoto(id, photoUrl) {
+    async function deleteGaleriePhoto(id) {
+      const photoUrl = galerieItems.find(x => x.id === id)?.photo_url;
       if (!confirm("Supprimer cette photo de la galerie ?")) return;
       const { error } = await supabaseClient.from("galerie").delete().eq("id", id);
       if (error) return showStatus("Erreur : " + error.message, "error");
