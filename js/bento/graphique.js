@@ -1,5 +1,9 @@
 import { formatWeight, formatShortDate, escapeHtml } from "../utils.js";
 
+const toTime = (dateStr) => new Date(dateStr + "T12:00:00").getTime();
+const timeToShortDate = (time) =>
+  new Date(time).toLocaleDateString("fr-BE", { day: "2-digit", month: "2-digit", year: "2-digit" });
+
 const timeMarkersPlugin = {
   id: "timeMarkers",
   beforeDatasetsDraw(chart, args, pluginOptions) {
@@ -11,19 +15,12 @@ const timeMarkersPlugin = {
 
     ctx.save();
 
-    for (let i = 1; i < mesures.length; i++) {
-      const dPrev = new Date(mesures[i - 1].date_mesure + "T12:00:00");
-      const dCurr = new Date(mesures[i].date_mesure + "T12:00:00");
-      if (dCurr <= dPrev) continue;
+    const first = new Date(mesures[0].date_mesure + "T12:00:00");
+    const last = new Date(mesures[mesures.length - 1].date_mesure + "T12:00:00");
+    let cursor = new Date(first.getFullYear(), first.getMonth() + 1, 1, 12, 0, 0);
 
-      const xPrev = xScale.getPixelForValue(i - 1);
-      const xCurr = xScale.getPixelForValue(i);
-
-      let cursor = new Date(dPrev.getFullYear(), dPrev.getMonth() + 1, 1, 12, 0, 0);
-
-      while (cursor <= dCurr) {
-        const ratio = (cursor - dPrev) / (dCurr - dPrev);
-        const x = xPrev + ratio * (xCurr - xPrev);
+      while (cursor <= last) {
+        const x = xScale.getPixelForValue(cursor.getTime());
         const isYear = cursor.getMonth() === 0;
 
         ctx.beginPath();
@@ -52,7 +49,6 @@ const timeMarkersPlugin = {
 
         cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1, 12, 0, 0);
       }
-    }
 
     ctx.restore();
   }
@@ -101,11 +97,10 @@ export function initBentoGraphique(mesures, galerie = []) {
   new Chart(ctx, {
     type: "line",
     data: {
-      labels: mesures.map((m) => formatShortDate(m.date_mesure)),
       datasets: [
         {
           label: "Poids",
-          data: mesures.map((m) => m.poids_g),
+          data: mesures.map((m) => ({ x: toTime(m.date_mesure), y: m.poids_g })),
           borderColor: "#c86d3b",
           backgroundColor: "rgba(200, 109, 59, 0.12)",
           borderWidth: 3,
@@ -174,6 +169,9 @@ export function initBentoGraphique(mesures, galerie = []) {
           grid: { color: "rgba(232, 223, 213, 0.6)" }
         },
         x: {
+          type: "linear",
+          bounds: "data",
+          ticks: { maxTicksLimit: 5, maxRotation: 0, callback: (val) => timeToShortDate(val) },
           grid: { display: false }
         }
       }

@@ -127,12 +127,17 @@
       document.getElementById(id).addEventListener("input", updateWeightCalc);
     });
 
-    document.getElementById("photo-input").addEventListener("change", (e) => {
+    document.getElementById("photo-input").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       const preview = document.getElementById("photo-preview");
       if (file) {
         preview.src = URL.createObjectURL(file);
         preview.style.display = "block";
+        // La date de prise de vue remplit la date de la pesée (pas en modification)
+        if (!editingId) {
+          const photoDate = await readExifDate(file);
+          if (photoDate) document.getElementById("date_mesure").value = toInputDate(photoDate);
+        }
       } else if (editingOldPhotoUrl) {
         preview.src = editingOldPhotoUrl;
         preview.style.display = "block";
@@ -141,6 +146,37 @@
       }
     });
 
+async function readExifDate(file) {
+    let photoDate = null;
+
+    try {
+      if (window.exifr) {
+        const exif = await window.exifr.parse(file, [
+          "DateTimeOriginal",
+          "CreateDate",
+          "ModifyDate"
+        ]);
+        if (exif) {
+          const rawDate = exif.DateTimeOriginal || exif.CreateDate || exif.ModifyDate;
+          if (rawDate instanceof Date && !isNaN(rawDate)) {
+            photoDate = rawDate;
+          } else if (typeof rawDate === "string") {
+            const parsed = new Date(rawDate.replace(/^(\d{4}):(\d{2}):(\d{2})/, "$1-$2-$3"));
+            if (!isNaN(parsed)) photoDate = parsed;
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("Erreur lecture EXIF :", err);
+    }
+
+      return photoDate;
+    }
+
+    function toInputDate(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
 document.getElementById("gal-photo-input").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       const preview = document.getElementById("gal-photo-preview");
@@ -148,28 +184,7 @@ document.getElementById("gal-photo-input").addEventListener("change", async (e) 
         preview.src = URL.createObjectURL(file);
         preview.style.display = "block";
 
-        let photoDate = null;
-
-        try {
-          if (window.exifr) {
-            const exif = await window.exifr.parse(file, [
-              "DateTimeOriginal",
-              "CreateDate",
-              "ModifyDate"
-            ]);
-            if (exif) {
-              const rawDate = exif.DateTimeOriginal || exif.CreateDate || exif.ModifyDate;
-              if (rawDate instanceof Date && !isNaN(rawDate)) {
-                photoDate = rawDate;
-              } else if (typeof rawDate === "string") {
-                const parsed = new Date(rawDate.replace(/^(\d{4}):(\d{2}):(\d{2})/, "$1-$2-$3"));
-                if (!isNaN(parsed)) photoDate = parsed;
-              }
-            }
-          }
-        } catch (err) {
-          console.warn("Erreur lecture EXIF :", err);
-        }
+        let photoDate = await readExifDate(file);
 
         // Repli sur la date du fichier si aucun EXIF trouvé
         if (!photoDate && file.lastModified) {
@@ -177,10 +192,7 @@ document.getElementById("gal-photo-input").addEventListener("change", async (e) 
         }
 
         if (photoDate && !isNaN(photoDate)) {
-          const yyyy = photoDate.getFullYear();
-          const mm = String(photoDate.getMonth() + 1).padStart(2, "0");
-          const dd = String(photoDate.getDate()).padStart(2, "0");
-          document.getElementById("gal-date").value = `${yyyy}-${mm}-${dd}`;
+          document.getElementById("gal-date").value = toInputDate(photoDate);
         }
       } else {
         preview.style.display = "none";
