@@ -4,81 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Croissance de Freddy — Maine Coon</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="css/style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
-  <script src="config.js"></script>
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
-  <link rel="icon" type="image/png" href="apple-touch-icon.png" />
-  <style>
-    .stat-unit {
-      font-size: 0.55em;
-      font-weight: 600;
-      color: var(--muted);
-      margin-left: 3px;
-    }
-    .stats-bento {
-      position: relative;
-    }
-    .gallery-bento {
-      position: relative;
-      padding-bottom: 52px;
-    }
-    .bento-admin-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--muted);
-      text-decoration: none;
-      font-size: 1.1rem;
-      font-weight: 600;
-      line-height: 1;
-      transition: all 0.15s ease;
-    }
-    .bento-admin-btn:hover {
-      border-color: var(--accent);
-      color: var(--accent-dark);
-      background: var(--accent-soft);
-    }
-    .bento-admin-btn.corner {
-      position: absolute;
-      bottom: 14px;
-      right: 14px;
-    }
-      .lightbox-nav {
-      position: absolute;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      border: none;
-      background: rgba(255, 255, 255, 0.18);
-      color: #ffffff;
-      font-size: 1.8rem;
-      line-height: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      z-index: 10;
-      transition: background 0.15s ease;
-    }
-    .lightbox-nav:hover {
-      background: rgba(255, 255, 255, 0.32);
-    }
-    .lightbox-prev {
-      left: 14px;
-    }
-    .lightbox-next {
-      right: 14px;
-    }
-  </style>
+  <script src="js/config.js"></script>
+  <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="images/apple-touch-icon.png" />
 </head>
 <body>
   <div class="container">
@@ -86,7 +17,7 @@
     <section class="hero-bento">
       <div class="logo-box">
       <div id="stat-name" style="display: none;"></div>
-      <img src="logo.png" alt="Freddy" class="logo-img" />    
+      <img src="images/logo.png" alt="Freddy" class="logo-img" />    
       </div>
 
       <div class="card stats-bento">
@@ -141,7 +72,7 @@
     <div id="lightbox-caption" class="lightbox-caption"></div>
   </div>
 
-  <script type="module" src="app.js"></script>
+  <script type="module" src="js/app.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>
