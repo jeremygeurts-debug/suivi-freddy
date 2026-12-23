@@ -691,3 +691,20 @@ input[type="date"]::-webkit-date-and-time-value {
     font-size: 0.74rem;
   }
 }
+
+/* Hiérarchie de la carte : âge, puis poids, puis évolution */
+#stat-age { font-size: 2.8rem; }
+#stat-weight { font-size: 2.2rem; }
+#stat-diff { font-size: 1.7rem; }
+
+@media (max-width: 480px) {
+  #stat-age { font-size: clamp(1.15rem, 6.3vw, 1.75rem); }
+  #stat-weight { font-size: clamp(1rem, 5.3vw, 1.45rem); }
+  #stat-diff { font-size: clamp(0.9rem, 4.4vw, 1.2rem); }
+}
+
+/* Très petits écrans : un âge long doit rester sur une ligne */
+@media (max-width: 360px) {
+  #stat-age { font-size: 5.5vw; }
+  #stat-weight { font-size: 5vw; }
+}
