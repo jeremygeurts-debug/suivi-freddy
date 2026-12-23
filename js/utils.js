@@ -76,3 +76,12 @@ export function computeAgeHtml(birthDateStr, now = new Date()) {
   if (months === 0) return daysHtml;
   return days > 0 ? `${part(months, "mois")} ${daysHtml}` : part(months, "mois");
 }
+
+// Durée entre deux pesées : jours, puis mois et jours, puis années et mois
+export function formatDuration(fromDateStr, toDateStr) {
+  if (fromDateStr === toDateStr) return "le même jour";
+  const text = computeAgeHtml(fromDateStr, new Date(toDateStr + "T12:00:00"))
+    .replace(/<span class="stat-unit">/g, " ")
+    .replace(/<[^>]+>/g, "");
+  return `en ${text}`;
+}
