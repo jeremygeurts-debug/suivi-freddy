@@ -657,9 +657,9 @@ input[type="date"]::-webkit-date-and-time-value {
   }
 }
 
-/* Deuxièmes lignes : 5 % plus claires */
+/* Deuxièmes lignes : 15 % plus claires */
 #stat-birth,
 #stat-last-date,
 #stat-days {
-  opacity: 0.95;
+  opacity: 0.85;
 }
