@@ -614,11 +614,9 @@ input[type="date"]::-webkit-date-and-time-value {
   flex-direction: column;
 }
 
+/* Même style que « (le …) » et « en … jours » */
 .stat-birth {
-  font-size: 0.72rem;
-  font-weight: 500;
   white-space: nowrap;
-  opacity: 0.6;
 }
 
 /* Un nombre et son unité restent sur la même ligne */
