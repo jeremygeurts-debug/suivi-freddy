@@ -663,3 +663,31 @@ input[type="date"]::-webkit-date-and-time-value {
 #stat-days {
   opacity: 0.85;
 }
+
+/* La carte a la même hauteur que le logo : c'est le logo qui la fixe */
+.logo-img {
+  position: static;
+  height: auto;
+  align-self: stretch;
+}
+
+.stats-bento {
+  gap: 6px;
+  padding: 10px 16px;
+}
+
+.stats-bento .stat-sub-inline {
+  margin-top: 0;
+  line-height: 1.25;
+}
+
+@media (max-width: 360px) {
+  .stats-bento {
+    gap: 2px;
+    padding: 6px 12px;
+  }
+
+  .stats-bento .stat-sub-inline {
+    font-size: 0.74rem;
+  }
+}
