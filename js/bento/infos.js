@@ -10,6 +10,9 @@ export function initBentoInfos(mesures) {
 
   document.getElementById("stat-name").textContent = catName;
   document.getElementById("stat-age").innerHTML = computeAgeHtml(birthDate);
+  if (birthDate) {
+    document.getElementById("stat-birth").textContent = `né le ${formatShortDate(birthDate)}`;
+  }
 
   if (!mesures || mesures.length === 0) return;
 
