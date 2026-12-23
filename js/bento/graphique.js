@@ -137,9 +137,12 @@ export function initBentoGraphique(mesures, galerie = []) {
             const photoUrl = mesure.photo_url || galerieByDate.get(mesure.date_mesure) || null;
 
             const previous = mesures[dataIndex - 1];
-            const diffText = previous
-              ? `${formatWeight(mesure.poids_g - previous.poids_g, true)} depuis le ${formatShortDate(previous.date_mesure)}`
-              : "1re pesée";
+            let diffText = "1re pesée";
+            if (previous) {
+              const days = Math.round((toTime(mesure.date_mesure) - toTime(previous.date_mesure)) / 86400000);
+              const period = days === 0 ? "le même jour" : `en ${days} jour${days > 1 ? "s" : ""}`;
+              diffText = `${formatWeight(mesure.poids_g - previous.poids_g, true)} ${period}`;
+            }
 
             tooltipEl.innerHTML = `
               ${photoUrl ? `<img src="${escapeHtml(photoUrl)}" alt="Freddy" style="display:block; width:88px; height:88px; object-fit:cover; border-radius:6px; margin:0 auto 6px;" />` : ""}
