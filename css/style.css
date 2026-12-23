@@ -628,11 +628,13 @@ input[type="date"]::-webkit-date-and-time-value {
 
 /* Âge sur une seule ligne dans la carte étroite du téléphone */
 @media (max-width: 480px) {
-  #stat-age {
+  #stat-age,
+  #stat-weight {
     font-size: clamp(1.1rem, 5.6vw, 1.5rem);
   }
 
-  #stat-age .stat-unit {
+  #stat-age .stat-unit,
+  #stat-weight .stat-unit {
     font-size: 0.6em;
     margin-left: 2px;
   }
