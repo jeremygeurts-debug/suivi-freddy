@@ -11,14 +11,14 @@ export function initBentoInfos(mesures) {
   document.getElementById("stat-name").textContent = catName;
   document.getElementById("stat-age").innerHTML = computeAgeHtml(birthDate);
   if (birthDate) {
-    document.getElementById("stat-birth").textContent = `(né le ${formatShortDate(birthDate)})`;
+    document.getElementById("stat-birth").textContent = `né le ${formatShortDate(birthDate)}`;
   }
 
   if (!mesures || mesures.length === 0) return;
 
   const last = mesures[mesures.length - 1];
   document.getElementById("stat-weight").innerHTML = formatWeightHtml(last.poids_g);
-  document.getElementById("stat-last-date").textContent = `(le ${formatShortDate(last.date_mesure)})`;
+  document.getElementById("stat-last-date").textContent = `le ${formatShortDate(last.date_mesure)}`;
 
   if (mesures.length >= 2) {
     const prev = mesures[mesures.length - 2];
