@@ -44,23 +44,35 @@ export function formatShortDate(dateStr) {
   });
 }
 
-export function computeAgeHtml(birthDateStr) {
+// Moins d'un an : mois et jours. À partir d'un an : années et mois.
+export function computeAgeHtml(birthDateStr, now = new Date()) {
   if (!birthDateStr) return "—";
   const birth = new Date(birthDateStr + "T12:00:00");
-  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+
+  // Anniversaire mensuel n° m (ramené à la fin du mois si le jour n'existe pas)
+  const monthiversary = (m) => {
+    const lastDay = new Date(birth.getFullYear(), birth.getMonth() + m + 1, 0).getDate();
+    return new Date(birth.getFullYear(), birth.getMonth() + m, Math.min(birth.getDate(), lastDay), 12);
+  };
+
   let months =
-    (now.getFullYear() - birth.getFullYear()) * 12 +
-    (now.getMonth() - birth.getMonth());
-  if (now.getDate() < birth.getDate()) months--;
-  if (months < 0) months = 0;
+    (today.getFullYear() - birth.getFullYear()) * 12 +
+    (today.getMonth() - birth.getMonth());
+  if (monthiversary(months) > today) months--;
+  if (months < 0) return '0<span class="stat-unit">jour</span>';
+
+  const part = (n, unit) => `<span class="stat-age-part">${n}<span class="stat-unit">${unit}</span></span>`;
 
   if (months >= 12) {
     const years = Math.floor(months / 12);
     const remMonths = months % 12;
-    const yLabel = `an${years > 1 ? "s" : ""}`;
-    return remMonths > 0
-      ? `${years}<span class="stat-unit">${yLabel}</span> ${remMonths}<span class="stat-unit">mois</span>`
-      : `${years}<span class="stat-unit">${yLabel}</span>`;
+    const yearsHtml = part(years, years > 1 ? "ans" : "an");
+    return remMonths > 0 ? `${yearsHtml} ${part(remMonths, "mois")}` : yearsHtml;
   }
-  return `${months}<span class="stat-unit">mois</span>`;
+
+  const days = Math.round((today - monthiversary(months)) / (1000 * 60 * 60 * 24));
+  const daysHtml = part(days, days > 1 ? "jours" : "jour");
+  if (months === 0) return daysHtml;
+  return days > 0 ? `${part(months, "mois")} ${daysHtml}` : part(months, "mois");
 }

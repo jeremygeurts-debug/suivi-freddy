@@ -620,3 +620,20 @@ input[type="date"]::-webkit-date-and-time-value {
   white-space: nowrap;
   opacity: 0.6;
 }
+
+/* Un nombre et son unité restent sur la même ligne */
+.stat-age-part {
+  white-space: nowrap;
+}
+
+/* Âge sur une seule ligne dans la carte étroite du téléphone */
+@media (max-width: 480px) {
+  #stat-age {
+    font-size: clamp(1.1rem, 5.6vw, 1.5rem);
+  }
+
+  #stat-age .stat-unit {
+    font-size: 0.6em;
+    margin-left: 2px;
+  }
+}
