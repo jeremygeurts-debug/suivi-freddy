@@ -637,3 +637,29 @@ input[type="date"]::-webkit-date-and-time-value {
     margin-left: 2px;
   }
 }
+
+/* « +400 gr » : même couleur et même taille que l'âge et le poids */
+#stat-diff {
+  font-size: clamp(1.75rem, 5.5vw, 2.3rem);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--accent-dark);
+}
+
+@media (max-width: 480px) {
+  #stat-diff {
+    font-size: clamp(1.1rem, 5.6vw, 1.5rem);
+  }
+
+  #stat-diff .stat-unit {
+    font-size: 0.6em;
+    margin-left: 2px;
+  }
+}
+
+/* Deuxièmes lignes : 5 % plus claires */
+#stat-birth,
+#stat-last-date,
+#stat-days {
+  opacity: 0.95;
+}
