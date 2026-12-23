@@ -612,13 +612,14 @@ input[type="date"]::-webkit-date-and-time-value {
 .stat-age-line {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 6px;
+  align-items: center;
+  column-gap: 8px;
 }
 
 .stat-birth {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
+  line-height: 1.2;
   font-weight: 500;
-  white-space: nowrap;
+  white-space: pre-line;
   opacity: 0.6;
 }
