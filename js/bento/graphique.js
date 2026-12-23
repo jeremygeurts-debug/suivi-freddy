@@ -136,10 +136,16 @@ export function initBentoGraphique(mesures, galerie = []) {
 
             const photoUrl = mesure.photo_url || galerieByDate.get(mesure.date_mesure) || null;
 
+            const previous = mesures[dataIndex - 1];
+            const diffText = previous
+              ? `${formatWeight(mesure.poids_g - previous.poids_g, true)} depuis le ${formatShortDate(previous.date_mesure)}`
+              : "1re pesée";
+
             tooltipEl.innerHTML = `
               ${photoUrl ? `<img src="${escapeHtml(photoUrl)}" alt="Freddy" style="display:block; width:88px; height:88px; object-fit:cover; border-radius:6px; margin:0 auto 6px;" />` : ""}
               <div style="font-weight:700;">${formatShortDate(mesure.date_mesure)}</div>
               <div style="color:#f3c8ae; font-weight:600;">${formatWeight(mesure.poids_g)}</div>
+              <div style="font-size:11px; opacity:0.8;">${diffText}</div>
             `;
 
             tooltipEl.style.opacity = "1";
