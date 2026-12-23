@@ -608,18 +608,15 @@ input[type="date"]::-webkit-date-and-time-value {
   min-height: 1.5em;
 }
 
-/* --- Date de naissance, discrète à côté de l'âge --- */
+/* --- Date de naissance, discrète sous l'âge --- */
 .stat-age-line {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 8px;
+  flex-direction: column;
 }
 
 .stat-birth {
-  font-size: 0.7rem;
-  line-height: 1.2;
+  font-size: 0.72rem;
   font-weight: 500;
-  white-space: pre-line;
+  white-space: nowrap;
   opacity: 0.6;
 }
