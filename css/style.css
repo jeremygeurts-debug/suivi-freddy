@@ -786,3 +786,23 @@ input[type="date"]::-webkit-date-and-time-value {
 
 /* Bouton de partage, en bas de la page d'accueil */
 .share-btn { display: block; width: 100%; margin-top: 20px; }
+
+/* Aide à l'ajout sur l'écran d'accueil */
+.share-btn[hidden] { display: none; }
+.install-help {
+  margin: auto;
+  width: min(92vw, 420px);
+  border: none;
+  border-radius: 20px;
+  padding: 22px;
+  background: var(--card);
+  color: inherit;
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+.install-help::backdrop { background: rgba(20, 16, 14, 0.6); }
+.install-help h2 { font-size: 1.2rem; margin-bottom: 12px; }
+.install-help ol { padding-left: 22px; margin-bottom: 12px; }
+.install-help li { margin-bottom: 8px; }
+.install-help p { font-size: 0.9rem; color: var(--muted); margin-bottom: 14px; }
+.install-help button { width: 100%; }
