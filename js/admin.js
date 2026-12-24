@@ -555,5 +555,7 @@ document.getElementById("gal-photo-input").addEventListener("change", async (e) 
     }
 if (window.location.hash === "#galerie") {
       switchTab("galerie");
+    } else if (window.location.hash === "#video") {
+      switchTab("video");
     }
     checkSession();

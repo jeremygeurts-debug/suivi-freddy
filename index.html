@@ -54,13 +54,15 @@
       <a href="admin.html#galerie" class="bento-admin-btn corner" title="Ajouter une photo">+</a>
       <div class="gallery-header">
         <h2>Galerie</h2>
-        <div class="filter-pills">
-          
-          <button type="button" class="filter-btn active" data-filter="all">Toutes</button>
-          <button type="button" class="filter-btn" data-filter="pesee">Pesées</button>
-          <button type="button" class="filter-btn" data-filter="moment">Moments</button>
-          <button type="button" class="filter-btn" data-filter="video">Vidéos</button>
+        <div class="filter-pills gallery-main" role="group" aria-label="Type de média">
+          <button type="button" class="media-btn active" data-media="photo">Photos</button>
+          <button type="button" class="media-btn" data-media="video">Vidéos</button>
         </div>
+      </div>
+      <div class="filter-pills gallery-sub" id="gallery-sub" role="group" aria-label="Catégorie de photos">
+        <button type="button" class="filter-btn active" data-filter="all">Tout</button>
+        <button type="button" class="filter-btn" data-filter="pesee">Pesées</button>
+        <button type="button" class="filter-btn" data-filter="moment">Moments</button>
       </div>
       <div id="gallery-grid" class="gallery-grid"></div>
       <div id="gallery-empty" class="empty-state" style="display: none;">Rien dans cette catégorie pour le moment.</div>

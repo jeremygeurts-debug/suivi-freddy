@@ -44,7 +44,7 @@ export function initBentoGalerie(mesures, galerie) {
   const nextBtn = document.getElementById("lightbox-next");
 
   function getFiltered() {
-    // « Toutes » ne montre que les photos : les vidéos ont leur propre catégorie
+    // « Tout » ne montre que les photos : les vidéos ont leur propre catégorie
     return currentFilter === "all"
       ? allPhotos.filter((p) => p.type !== "video")
       : allPhotos.filter((p) => p.type === currentFilter);
@@ -113,10 +113,25 @@ export function initBentoGalerie(mesures, galerie) {
     lightbox.classList.remove("open");
   }
 
-  // Filtres (Toutes / Pesées / Moments / Vidéos)
+  // Photos ou Vidéos ; les sous-catégories ne concernent que les photos
+  const subFilters = document.getElementById("gallery-sub");
+  let photoFilter = "all";
+  document.querySelectorAll(".media-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const isVideo = btn.dataset.media === "video";
+      currentFilter = isVideo ? "video" : photoFilter;
+      subFilters.hidden = isVideo;
+      // Le bouton « + » ouvre l'onglet d'ajout correspondant
+      document.querySelector(".gallery-bento .bento-admin-btn").href = isVideo ? "admin.html#video" : "admin.html#galerie";
+      document.querySelectorAll(".media-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      renderGallery();
+    });
+  });
+
+  // Sous-catégories (Tout / Pesées / Moments)
   document.querySelectorAll(".filter-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      currentFilter = btn.dataset.filter;
+      currentFilter = photoFilter = btn.dataset.filter;
       document
         .querySelectorAll(".filter-btn")
         .forEach((b) => b.classList.remove("active"));

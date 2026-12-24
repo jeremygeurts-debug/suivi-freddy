@@ -757,3 +757,29 @@ input[type="date"]::-webkit-date-and-time-value {
 .admin-tabs { grid-template-columns: 1fr 1.35fr 1fr; gap: 4px; }
 .admin-tabs button { white-space: nowrap; }
 .mode-switch.admin-tabs button { padding: 10px 2px; font-size: 0.86rem; }
+
+/* Galerie : deux catégories, puis les sous-catégories des photos */
+.media-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 7px 16px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.media-btn.active {
+  background: var(--card);
+  color: var(--accent-dark);
+  box-shadow: 0 1px 4px rgba(44, 36, 32, 0.08);
+}
+.gallery-sub {
+  width: fit-content;
+  margin-bottom: 14px;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+.gallery-sub[hidden] { display: none; }
+.gallery-sub .filter-btn.active { background: var(--accent-soft); box-shadow: none; }
