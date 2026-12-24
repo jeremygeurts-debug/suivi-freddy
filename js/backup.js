@@ -42,10 +42,13 @@
       zip.file("pesees.csv", toCsv(mesures));
       zip.file("galerie.csv", toCsv(galerie));
 
-      const urls = [...new Set([...mesures, ...galerie].map((r) => r.photo_url).filter(Boolean))];
+      const files = [...mesures, ...galerie].map((r) => r.photo_url).filter(Boolean);
+      // Chaque vidéo a aussi sa vignette
+      const posters = files.filter((u) => /\.(mp4|mov)$/i.test(u)).map((u) => u.replace(/\.(mp4|mov)$/i, ".jpg"));
+      const urls = [...new Set([...files, ...posters])];
       let missing = 0;
       for (const [i, url] of urls.entries()) {
-        prepareBtn.textContent = `Photo ${i + 1} sur ${urls.length}...`;
+        prepareBtn.textContent = `Fichier ${i + 1} sur ${urls.length}...`;
         try {
           const response = await fetch(url);
           if (!response.ok) throw new Error(response.status);
@@ -60,8 +63,8 @@
       backupFile = new File([blob], `sauvegarde-freddy-${localToday()}.zip`, { type: "application/zip" });
       saveBtn.style.display = "block";
 
-      const summary = `${mesures.length} pesées, ${galerie.length} photos libres, ${urls.length - missing} fichiers photo`;
-      if (missing) showStatus(`Sauvegarde incomplète : ${missing} photo(s) non récupérée(s). ${summary}.`, "error");
+      const summary = `${mesures.length} pesées, ${galerie.length} photos et vidéos libres, ${urls.length - missing} fichiers`;
+      if (missing) showStatus(`Sauvegarde incomplète : ${missing} fichier(s) non récupéré(s). ${summary}.`, "error");
       else showStatus(`Sauvegarde prête : ${summary}. Enregistrez le fichier en bas de page.`, "success");
     } catch (err) {
       showStatus("Sauvegarde impossible : " + err.message, "error");

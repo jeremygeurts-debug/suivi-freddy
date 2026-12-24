@@ -12,14 +12,19 @@ export function initBentoGalerie(mesures, galerie) {
       caption: m.commentaire || ""
     }));
 
-  const momentPhotos = (galerie || []).map((g) => ({
-    type: "moment",
-    date: g.date_photo,
-    created_at: g.created_at,
-    url: g.photo_url,
-    badge: null,
-    caption: g.legende || ""
-  }));
+  // Une vidéo se reconnaît à son extension ; sa vignette porte le même nom en .jpg
+  const momentPhotos = (galerie || []).map((g) => {
+    const isVideo = /\.(mp4|mov)$/i.test(g.photo_url || "");
+    return {
+      type: isVideo ? "video" : "moment",
+      date: g.date_photo,
+      created_at: g.created_at,
+      url: g.photo_url,
+      thumb: isVideo ? g.photo_url.replace(/\.(mp4|mov)$/i, ".jpg") : g.photo_url,
+      badge: null,
+      caption: g.legende || ""
+    };
+  });
 
   const allPhotos = [...peseePhotos, ...momentPhotos].sort((a, b) => {
     if (a.date !== b.date) return b.date.localeCompare(a.date);
@@ -33,13 +38,15 @@ export function initBentoGalerie(mesures, galerie) {
   const empty = document.getElementById("gallery-empty");
   const lightbox = document.getElementById("lightbox");
   const lightboxImg = document.getElementById("lightbox-img");
+  const lightboxVideo = document.getElementById("lightbox-video");
   const lightboxCaption = document.getElementById("lightbox-caption");
   const prevBtn = document.getElementById("lightbox-prev");
   const nextBtn = document.getElementById("lightbox-next");
 
   function getFiltered() {
+    // « Toutes » ne montre que les photos : les vidéos ont leur propre catégorie
     return currentFilter === "all"
-      ? allPhotos
+      ? allPhotos.filter((p) => p.type !== "video")
       : allPhotos.filter((p) => p.type === currentFilter);
   }
 
@@ -56,7 +63,8 @@ export function initBentoGalerie(mesures, galerie) {
       .map(
         (item, idx) => `
         <div class="gallery-item" data-index="${idx}">
-          <img src="${escapeHtml(item.url)}" alt="Freddy" loading="lazy" />
+          <img src="${escapeHtml(item.thumb || item.url)}" alt="Freddy" loading="lazy" />
+          ${item.type === "video" ? `<span class="gallery-play">▶</span>` : ""}
           ${item.badge ? `<span class="gallery-badge">${item.badge}</span>` : ""}
         </div>
       `
@@ -71,7 +79,18 @@ export function initBentoGalerie(mesures, galerie) {
     currentIndex = index;
     const item = filtered[index];
 
-    lightboxImg.src = item.url;
+    stopVideo();
+    const isVideo = item.type === "video";
+    lightboxImg.hidden = isVideo;
+    lightboxVideo.hidden = !isVideo;
+    if (isVideo) {
+      lightboxImg.removeAttribute("src");
+      lightboxVideo.poster = item.thumb;
+      lightboxVideo.src = item.url;
+      lightboxVideo.play().catch(() => {}); // sinon, le bouton lecture reste disponible
+    } else {
+      lightboxImg.src = item.url;
+    }
     const parts = [formatShortDate(item.date)];
     if (item.badge) parts.push(item.badge);
     if (item.caption) parts.push(item.caption);
@@ -83,7 +102,18 @@ export function initBentoGalerie(mesures, galerie) {
     lightbox.classList.add("open");
   }
 
-  // Filtres (Toutes / Pesées / Moments)
+  function stopVideo() {
+    lightboxVideo.pause();
+    lightboxVideo.removeAttribute("src");
+    lightboxVideo.load();
+  }
+
+  function closeLightbox() {
+    stopVideo();
+    lightbox.classList.remove("open");
+  }
+
+  // Filtres (Toutes / Pesées / Moments / Vidéos)
   document.querySelectorAll(".filter-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       currentFilter = btn.dataset.filter;
@@ -116,7 +146,7 @@ export function initBentoGalerie(mesures, galerie) {
   // Fermeture Lightbox
   lightbox.addEventListener("click", (e) => {
     if (e.target.id === "lightbox" || e.target.classList.contains("lightbox-close")) {
-      lightbox.classList.remove("open");
+      closeLightbox();
     }
   });
 
@@ -125,7 +155,7 @@ export function initBentoGalerie(mesures, galerie) {
     if (!lightbox.classList.contains("open")) return;
     if (e.key === "ArrowLeft") showLightboxAt(currentIndex - 1);
     if (e.key === "ArrowRight") showLightboxAt(currentIndex + 1);
-    if (e.key === "Escape") lightbox.classList.remove("open");
+    if (e.key === "Escape") closeLightbox();
   });
 
   renderGallery();

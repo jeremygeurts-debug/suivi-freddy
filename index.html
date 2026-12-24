@@ -59,10 +59,11 @@
           <button type="button" class="filter-btn active" data-filter="all">Toutes</button>
           <button type="button" class="filter-btn" data-filter="pesee">Pesées</button>
           <button type="button" class="filter-btn" data-filter="moment">Moments</button>
+          <button type="button" class="filter-btn" data-filter="video">Vidéos</button>
         </div>
       </div>
       <div id="gallery-grid" class="gallery-grid"></div>
-      <div id="gallery-empty" class="empty-state" style="display: none;">Aucune photo dans cette catégorie.</div>
+      <div id="gallery-empty" class="empty-state" style="display: none;">Rien dans cette catégorie pour le moment.</div>
     </section>
   </div>
 
@@ -71,6 +72,7 @@
     <button type="button" class="lightbox-close">✕</button>
     <button type="button" id="lightbox-prev" class="lightbox-nav lightbox-prev" aria-label="Photo précédente">‹</button>
     <img id="lightbox-img" src="" alt="Photo de Freddy" />
+    <video id="lightbox-video" controls playsinline preload="metadata" hidden></video>
     <button type="button" id="lightbox-next" class="lightbox-nav lightbox-next" aria-label="Photo suivante">›</button>
     <div id="lightbox-caption" class="lightbox-caption"></div>
   </div>

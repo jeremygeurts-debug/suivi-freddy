@@ -52,6 +52,8 @@
       clearStatus();
       document.getElementById("tab-pesee").classList.toggle("active", tab === "pesee");
       document.getElementById("tab-galerie").classList.toggle("active", tab === "galerie");
+      document.getElementById("tab-video").classList.toggle("active", tab === "video");
+      document.getElementById("panel-video").style.display = tab === "video" ? "block" : "none";
       document.getElementById("panel-pesee").style.display = tab === "pesee" ? "block" : "none";
       document.getElementById("panel-galerie").style.display = tab === "galerie" ? "block" : "none";
     }
@@ -424,6 +426,8 @@ document.getElementById("gal-photo-input").addEventListener("change", async (e) 
       const { data, error } = await supabaseClient
         .from("galerie")
         .select("*")
+        .not("photo_url", "ilike", "%.mp4")
+        .not("photo_url", "ilike", "%.mov")
         .order("date_photo", { ascending: false })
         .order("created_at", { ascending: false })
         .limit(galerieLimit + 1);

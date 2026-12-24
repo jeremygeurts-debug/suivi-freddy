@@ -44,9 +44,10 @@
     <!-- Zone Admin -->
     <section id="admin-section" style="display: none;">
       <!-- Onglets Pesée / Photo libre -->
-      <div class="mode-switch" style="margin-bottom: 16px;">
+      <div class="mode-switch admin-tabs" style="margin-bottom: 16px;">
         <button type="button" id="tab-pesee" class="active" onclick="switchTab('pesee')">⚖️ Pesée</button>
         <button type="button" id="tab-galerie" onclick="switchTab('galerie')">📷 Photo libre</button>
+        <button type="button" id="tab-video" onclick="switchTab('video')">🎬 Vidéo</button>
       </div>
 
       <!-- ONGLET 1 : PESÉE -->
@@ -144,6 +145,37 @@
         </div>
       </div>
 
+      <!-- ONGLET 3 : VIDÉO -->
+      <div id="panel-video" style="display: none;">
+        <div class="card">
+          <form id="video-form">
+            <div class="form-group">
+              <label for="video-date">Date de la vidéo</label>
+              <input type="date" id="video-date" required />
+            </div>
+
+            <div class="form-group">
+              <label>Vidéo de Freddy (30 secondes maximum)</label>
+              <label for="video-input" class="file-btn">🎬 Choisir ou filmer une vidéo</label>
+              <input type="file" id="video-input" accept="video/*" style="display: none;" />
+              <video id="video-preview" controls playsinline muted></video>
+            </div>
+
+            <div class="form-group">
+              <label for="video-legende">Légende (optionnelle)</label>
+              <textarea id="video-legende" rows="2" placeholder="Ex. première chasse à la plume..."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="video-submit-btn">Ajouter la vidéo</button>
+          </form>
+        </div>
+
+        <div class="card" style="margin-top: 20px;">
+          <h3 style="margin-bottom: 10px; font-size: 1.05rem;">Dernières vidéos</h3>
+          <div id="video-recent-list">Chargement...</div>
+        </div>
+      </div>
+
       <button type="button" class="btn btn-secondary" id="backup-btn" style="margin-top: 20px;">Préparer une sauvegarde</button>
       <button type="button" class="btn btn-primary" id="backup-save-btn" style="margin-top: 12px; display: none;">Enregistrer le fichier de sauvegarde</button>
 
@@ -153,6 +185,7 @@
   </div>
 
   <script src="js/admin.js"></script>
+  <script src="js/video.js"></script>
   <script src="js/backup.js"></script>
 </body>
 </html>
