@@ -806,3 +806,12 @@ input[type="date"]::-webkit-date-and-time-value {
 .install-help li { margin-bottom: 8px; }
 .install-help p { font-size: 0.9rem; color: var(--muted); margin-bottom: 14px; }
 .install-help button { width: 100%; }
+
+/* Fenêtre de partage (ordinateur) */
+.share-dialog .btn { display: block; width: 100%; margin-bottom: 8px; text-align: center; text-decoration: none; }
+.share-dialog form .btn { margin: 8px 0 0; }
+
+/* Sur grand écran, le bouton reste compact et centré */
+@media (min-width: 600px) {
+  .share-btn { width: auto; margin-left: auto; margin-right: auto; padding-left: 28px; padding-right: 28px; }
+}
