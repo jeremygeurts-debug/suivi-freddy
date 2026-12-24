@@ -57,7 +57,7 @@
       input,
       output,
       tracks: "primary",
-      video: { ...size, codec: "avc", bitrate: 2_000_000, forceTranscode: true },
+      video: { ...size, codec: "avc", bitrate: 1_200_000, forceTranscode: true },
       showWarnings: false
     });
     // Ne jamais perdre l'image ou le son sans le dire
