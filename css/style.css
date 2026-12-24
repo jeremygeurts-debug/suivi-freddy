@@ -783,3 +783,6 @@ input[type="date"]::-webkit-date-and-time-value {
 }
 .gallery-sub[hidden] { display: none; }
 .gallery-sub .filter-btn.active { background: var(--accent-soft); box-shadow: none; }
+
+/* Bouton de partage, en bas de la page d'accueil */
+.share-btn { display: block; width: 100%; margin-top: 20px; }
