@@ -63,7 +63,7 @@
       backupFile = new File([blob], `sauvegarde-freddy-${localToday()}.zip`, { type: "application/zip" });
       saveBtn.style.display = "block";
 
-      const summary = `${mesures.length} pesées, ${galerie.length} photos et vidéos libres, ${urls.length - missing} fichiers`;
+      const summary = `${mesures.length} pesées, ${galerie.length} photos libres, ${urls.length - missing} fichiers`;
       if (missing) showStatus(`Sauvegarde incomplète : ${missing} fichier(s) non récupéré(s). ${summary}.`, "error");
       else showStatus(`Sauvegarde prête : ${summary}. Enregistrez le fichier en bas de page.`, "success");
     } catch (err) {

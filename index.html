@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" href="images/apple-touch-icon.png" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Suivi de Freddy" />
-  <meta property="og:description" content="Viens voir Freddy grandir : sa courbe, ses photos et ses vidéos." />
+  <meta property="og:description" content="Viens voir Freddy grandir : sa courbe et ses photos." />
   <meta property="og:url" content="https://suivi-freddy.vercel.app/" />
   <meta property="og:image" content="https://suivi-freddy.vercel.app/images/partage.jpg" />
   <meta property="og:image:width" content="1200" />
@@ -64,15 +64,11 @@
       <a href="admin.html#galerie" class="bento-admin-btn corner" title="Ajouter une photo">+</a>
       <div class="gallery-header">
         <h2>Galerie</h2>
-        <div class="filter-pills gallery-main" role="group" aria-label="Type de média">
-          <button type="button" class="media-btn active" data-media="photo">Photos</button>
-          <button type="button" class="media-btn" data-media="video">Vidéos</button>
+        <div class="filter-pills">
+          <button type="button" class="filter-btn active" data-filter="all">Toutes</button>
+          <button type="button" class="filter-btn" data-filter="pesee">Pesées</button>
+          <button type="button" class="filter-btn" data-filter="moment">Moments</button>
         </div>
-      </div>
-      <div class="filter-pills gallery-sub" id="gallery-sub" role="group" aria-label="Catégorie de photos">
-        <button type="button" class="filter-btn active" data-filter="all">Tout</button>
-        <button type="button" class="filter-btn" data-filter="pesee">Pesées</button>
-        <button type="button" class="filter-btn" data-filter="moment">Moments</button>
       </div>
       <div id="gallery-grid" class="gallery-grid"></div>
       <div id="gallery-empty" class="empty-state" style="display: none;">Rien dans cette catégorie pour le moment.</div>
@@ -86,7 +82,6 @@
     <button type="button" class="lightbox-close">✕</button>
     <button type="button" id="lightbox-prev" class="lightbox-nav lightbox-prev" aria-label="Photo précédente">‹</button>
     <img id="lightbox-img" src="" alt="Photo de Freddy" />
-    <video id="lightbox-video" controls playsinline preload="metadata" hidden></video>
     <button type="button" id="lightbox-next" class="lightbox-nav lightbox-next" aria-label="Photo suivante">›</button>
     <div id="lightbox-caption" class="lightbox-caption"></div>
   </div>

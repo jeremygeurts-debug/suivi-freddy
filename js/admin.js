@@ -52,8 +52,6 @@
       clearStatus();
       document.getElementById("tab-pesee").classList.toggle("active", tab === "pesee");
       document.getElementById("tab-galerie").classList.toggle("active", tab === "galerie");
-      document.getElementById("tab-video").classList.toggle("active", tab === "video");
-      document.getElementById("panel-video").style.display = tab === "video" ? "block" : "none";
       document.getElementById("panel-pesee").style.display = tab === "pesee" ? "block" : "none";
       document.getElementById("panel-galerie").style.display = tab === "galerie" ? "block" : "none";
     }
@@ -555,7 +553,5 @@ document.getElementById("gal-photo-input").addEventListener("change", async (e) 
     }
 if (window.location.hash === "#galerie") {
       switchTab("galerie");
-    } else if (window.location.hash === "#video") {
-      switchTab("video");
     }
     checkSession();

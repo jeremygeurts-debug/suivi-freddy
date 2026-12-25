@@ -12,19 +12,15 @@ export function initBentoGalerie(mesures, galerie) {
       caption: m.commentaire || ""
     }));
 
-  // Une vidéo se reconnaît à son extension ; sa vignette porte le même nom en .jpg
-  const momentPhotos = (galerie || []).map((g) => {
-    const isVideo = /\.(mp4|mov)$/i.test(g.photo_url || "");
-    return {
-      type: isVideo ? "video" : "moment",
-      date: g.date_photo,
-      created_at: g.created_at,
-      url: g.photo_url,
-      thumb: isVideo ? g.photo_url.replace(/\.(mp4|mov)$/i, ".jpg") : g.photo_url,
-      badge: null,
-      caption: g.legende || ""
-    };
-  });
+  // Les anciennes vidéos (.mp4, .mov) ne sont pas affichées
+  const momentPhotos = (galerie || []).filter((g) => !/\.(mp4|mov)$/i.test(g.photo_url || "")).map((g) => ({
+    type: "moment",
+    date: g.date_photo,
+    created_at: g.created_at,
+    url: g.photo_url,
+    badge: null,
+    caption: g.legende || ""
+  }));
 
   const allPhotos = [...peseePhotos, ...momentPhotos].sort((a, b) => {
     if (a.date !== b.date) return b.date.localeCompare(a.date);
@@ -38,15 +34,13 @@ export function initBentoGalerie(mesures, galerie) {
   const empty = document.getElementById("gallery-empty");
   const lightbox = document.getElementById("lightbox");
   const lightboxImg = document.getElementById("lightbox-img");
-  const lightboxVideo = document.getElementById("lightbox-video");
   const lightboxCaption = document.getElementById("lightbox-caption");
   const prevBtn = document.getElementById("lightbox-prev");
   const nextBtn = document.getElementById("lightbox-next");
 
   function getFiltered() {
-    // « Tout » ne montre que les photos : les vidéos ont leur propre catégorie
     return currentFilter === "all"
-      ? allPhotos.filter((p) => p.type !== "video")
+      ? allPhotos
       : allPhotos.filter((p) => p.type === currentFilter);
   }
 
@@ -63,8 +57,7 @@ export function initBentoGalerie(mesures, galerie) {
       .map(
         (item, idx) => `
         <div class="gallery-item" data-index="${idx}">
-          <img src="${escapeHtml(item.thumb || item.url)}" alt="Freddy" loading="lazy" />
-          ${item.type === "video" ? `<span class="gallery-play">▶</span>` : ""}
+          <img src="${escapeHtml(item.url)}" alt="Freddy" loading="lazy" />
           ${item.badge ? `<span class="gallery-badge">${item.badge}</span>` : ""}
         </div>
       `
@@ -79,18 +72,7 @@ export function initBentoGalerie(mesures, galerie) {
     currentIndex = index;
     const item = filtered[index];
 
-    stopVideo();
-    const isVideo = item.type === "video";
-    lightboxImg.hidden = isVideo;
-    lightboxVideo.hidden = !isVideo;
-    if (isVideo) {
-      lightboxImg.removeAttribute("src");
-      lightboxVideo.poster = item.thumb;
-      lightboxVideo.src = item.url;
-      lightboxVideo.play().catch(() => {}); // sinon, le bouton lecture reste disponible
-    } else {
-      lightboxImg.src = item.url;
-    }
+    lightboxImg.src = item.url;
     const parts = [formatShortDate(item.date)];
     if (item.badge) parts.push(item.badge);
     if (item.caption) parts.push(item.caption);
@@ -102,36 +84,10 @@ export function initBentoGalerie(mesures, galerie) {
     lightbox.classList.add("open");
   }
 
-  function stopVideo() {
-    lightboxVideo.pause();
-    lightboxVideo.removeAttribute("src");
-    lightboxVideo.load();
-  }
-
-  function closeLightbox() {
-    stopVideo();
-    lightbox.classList.remove("open");
-  }
-
-  // Photos ou Vidéos ; les sous-catégories ne concernent que les photos
-  const subFilters = document.getElementById("gallery-sub");
-  let photoFilter = "all";
-  document.querySelectorAll(".media-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const isVideo = btn.dataset.media === "video";
-      currentFilter = isVideo ? "video" : photoFilter;
-      subFilters.hidden = isVideo;
-      // Le bouton « + » ouvre l'onglet d'ajout correspondant
-      document.querySelector(".gallery-bento .bento-admin-btn").href = isVideo ? "admin.html#video" : "admin.html#galerie";
-      document.querySelectorAll(".media-btn").forEach((b) => b.classList.toggle("active", b === btn));
-      renderGallery();
-    });
-  });
-
-  // Sous-catégories (Tout / Pesées / Moments)
+  // Filtres (Toutes / Pesées / Moments)
   document.querySelectorAll(".filter-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      currentFilter = photoFilter = btn.dataset.filter;
+      currentFilter = btn.dataset.filter;
       document
         .querySelectorAll(".filter-btn")
         .forEach((b) => b.classList.remove("active"));
@@ -161,7 +117,7 @@ export function initBentoGalerie(mesures, galerie) {
   // Fermeture Lightbox
   lightbox.addEventListener("click", (e) => {
     if (e.target.id === "lightbox" || e.target.classList.contains("lightbox-close")) {
-      closeLightbox();
+      lightbox.classList.remove("open");
     }
   });
 
@@ -170,7 +126,7 @@ export function initBentoGalerie(mesures, galerie) {
     if (!lightbox.classList.contains("open")) return;
     if (e.key === "ArrowLeft") showLightboxAt(currentIndex - 1);
     if (e.key === "ArrowRight") showLightboxAt(currentIndex + 1);
-    if (e.key === "Escape") closeLightbox();
+    if (e.key === "Escape") lightbox.classList.remove("open");
   });
 
   renderGallery();
