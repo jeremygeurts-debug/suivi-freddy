@@ -785,3 +785,5 @@ input[type="date"]::-webkit-date-and-time-value {
 .notify-choice[data-ready] { display: flex; }
 .edit-banner.active ~ form .notify-choice { display: none; }
 .notify-choice input { width: 20px; height: 20px; accent-color: var(--accent); }
+.stats-abonnes:not([hidden]) { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.stats-abonnes strong { font-size: 1.5rem; line-height: 1; color: var(--accent-dark); }

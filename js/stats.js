@@ -64,7 +64,16 @@ function renderStats(data) {
   });
 }
 
+// Appareils abonnés aux notifications (indépendant de Vercel et de la période)
+async function loadSubscriberCount() {
+  const box = document.getElementById("stats-abonnes");
+  const { count, error } = await supabaseClient.from("notif_abonnes").select("endpoint", { count: "exact", head: true });
+  box.hidden = Boolean(error) || count === null;
+  if (!box.hidden) box.innerHTML = `<span>🔔 ${count > 1 ? "Appareils abonnés" : "Appareil abonné"} aux notifications</span><strong>${statsNumber(count)}</strong>`;
+}
+
 async function loadStats(days = statsDays) {
+  loadSubscriberCount().catch(console.error);
   statsDays = days;
   const request = ++statsRequest;
   const box = document.getElementById("stats-content");
