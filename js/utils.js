@@ -85,3 +85,28 @@ export function formatDuration(fromDateStr, toDateStr) {
     .replace(/<[^>]+>/g, "");
   return `en ${text}`;
 }
+
+// Boutons « Tout », 2027, 2026... : visibles dès que les dates couvrent deux années
+export function initYearFilter(box, dates, onChange) {
+  const years = [...new Set(dates.map((d) => d.slice(0, 4)))].sort().reverse();
+  if (years.length < 2) return;
+
+  const buttons = ["", ...years].map((year) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "filter-btn";
+    btn.textContent = year || "Tout";
+    btn.addEventListener("click", () => {
+      select(btn);
+      onChange(year);
+    });
+    return btn;
+  });
+  const select = (active) => buttons.forEach((b) => {
+    b.classList.toggle("active", b === active);
+    b.setAttribute("aria-pressed", b === active);
+  });
+  select(buttons[0]);
+  box.replaceChildren(...buttons);
+  box.hidden = false;
+}

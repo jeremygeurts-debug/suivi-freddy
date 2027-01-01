@@ -810,3 +810,17 @@ input[type="date"]::-webkit-date-and-time-value {
 .chart-years { max-width: 100%; overflow-x: auto; }
 .chart-years[hidden] { display: none; }
 .chart-years .filter-btn { flex: none; }
+
+/* --- Album --- */
+.album-link { display: block; margin-top: 14px; text-align: center; text-decoration: none; }
+.album-link[hidden] { display: none; }
+.album-back { display: inline-block; padding: 6px 0; color: var(--accent-dark); font-weight: 600; text-decoration: none; }
+#album-count { color: var(--muted); font-size: 0.92rem; }
+.album-pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+#album-content { display: flex; flex-direction: column; gap: 14px; }
+.album-month { padding: 16px; }
+.album-month h2 { font-size: 1.05rem; margin-bottom: 10px; }
+.album-month h2 span { margin-left: 4px; color: var(--muted); font-size: 0.86rem; font-weight: 600; }
+.album-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.album-grid .gallery-item { border-radius: 12px; }
+@media (min-width: 600px) { .album-grid { grid-template-columns: repeat(5, 1fr); } }

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Album de Freddy</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="images/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-title" content="Freddy" />
+</head>
+<body>
+  <div class="container">
+    <header class="album-header">
+      <a href="/" class="album-back">← Retour</a>
+      <h1>Album de Freddy</h1>
+      <p id="album-count"></p>
+      <div class="album-pills">
+        <div id="album-filters" class="filter-pills" role="group" aria-label="Type de photos">
+          <button type="button" class="filter-btn active" data-filter="all">Toutes</button>
+          <button type="button" class="filter-btn" data-filter="pesee">Pesées</button>
+          <button type="button" class="filter-btn" data-filter="moment">Moments</button>
+        </div>
+        <div id="album-years" class="filter-pills chart-years" role="group" aria-label="Année affichée" hidden></div>
+      </div>
+    </header>
+    <main id="album-content"><p class="empty-state">Chargement...</p></main>
+    <a href="/" class="btn btn-secondary album-link">← Retour à l'accueil</a>
+  </div>
+
+  <!-- Lightbox plein écran -->
+  <div id="lightbox" class="lightbox">
+    <button type="button" class="lightbox-close">✕</button>
+    <button type="button" id="lightbox-prev" class="lightbox-nav lightbox-prev" aria-label="Photo précédente">‹</button>
+    <img id="lightbox-img" src="" alt="Photo de Freddy" />
+    <button type="button" id="lightbox-next" class="lightbox-nav lightbox-next" aria-label="Photo suivante">›</button>
+    <div id="lightbox-caption" class="lightbox-caption"></div>
+  </div>
+
+  <script type="module" src="js/album.js"></script>
+  <script>
+    // Mesure des visites (Vercel), sauf sur les appareils connectés à l'administration
+    (function () {
+      try {
+        if (localStorage.getItem("freddy-hors-stats")) return;
+      } catch (e) {}
+      const s = document.createElement("script");
+      s.defer = true;
+      s.src = "/_vercel/insights/script.js";
+      document.body.appendChild(s);
+    })();
+  </script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-import { formatWeight, formatShortDate, formatDuration, escapeHtml } from "../utils.js";
+import { formatWeight, formatShortDate, formatDuration, escapeHtml, initYearFilter } from "../utils.js";
 
 const toTime = (dateStr) => new Date(dateStr + "T12:00:00").getTime();
 const timeToShortDate = (time) =>
@@ -114,32 +114,6 @@ function getOrCreateTooltip(chart) {
   return tooltipEl;
 }
 
-// Boutons « Tout », 2027, 2026... : visibles dès que les pesées couvrent deux années
-function initYearFilter(mesures, onChange) {
-  const box = document.getElementById("chart-years");
-  const years = [...new Set(mesures.map((m) => m.date_mesure.slice(0, 4)))].sort().reverse();
-  if (years.length < 2) return;
-
-  const buttons = ["", ...years].map((year) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "filter-btn";
-    btn.textContent = year || "Tout";
-    btn.addEventListener("click", () => {
-      select(btn);
-      onChange(year);
-    });
-    return btn;
-  });
-  const select = (active) => buttons.forEach((b) => {
-    b.classList.toggle("active", b === active);
-    b.setAttribute("aria-pressed", b === active);
-  });
-  select(buttons[0]);
-  box.replaceChildren(...buttons);
-  box.hidden = false;
-}
-
 export function initBentoGraphique(mesures, galerie = []) {
   if (!mesures || mesures.length === 0) return;
 
@@ -247,7 +221,7 @@ export function initBentoGraphique(mesures, galerie = []) {
     plugins: [timeMarkersPlugin]
   });
 
-  initYearFilter(mesures, (year) => {
+  initYearFilter(document.getElementById("chart-years"), mesures.map((m) => m.date_mesure), (year) => {
     visibles = year ? mesures.filter((m) => m.date_mesure.startsWith(year)) : mesures;
     chart.data.datasets[0].data = toPoints(visibles);
     chart.options.plugins.timeMarkers.mesures = visibles;
