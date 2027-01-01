@@ -54,6 +54,9 @@
       document.getElementById("tab-galerie").classList.toggle("active", tab === "galerie");
       document.getElementById("panel-pesee").style.display = tab === "pesee" ? "block" : "none";
       document.getElementById("panel-galerie").style.display = tab === "galerie" ? "block" : "none";
+      document.getElementById("tab-stats").classList.toggle("active", tab === "stats");
+      document.getElementById("panel-stats").style.display = tab === "stats" ? "block" : "none";
+      if (tab === "stats") loadStats();
     }
 
     function showStatus(msg, type) {

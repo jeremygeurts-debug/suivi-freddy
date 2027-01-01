@@ -43,10 +43,11 @@
 
     <!-- Zone Admin -->
     <section id="admin-section" style="display: none;">
-      <!-- Onglets Pesée / Photo libre -->
-      <div class="mode-switch" style="margin-bottom: 16px;">
+      <!-- Onglets Pesée / Photo libre / Stats -->
+      <div class="mode-switch three" style="margin-bottom: 16px;">
         <button type="button" id="tab-pesee" class="active" onclick="switchTab('pesee')">⚖️ Pesée</button>
         <button type="button" id="tab-galerie" onclick="switchTab('galerie')">📷 Photo libre</button>
+        <button type="button" id="tab-stats" onclick="switchTab('stats')">📊 Stats</button>
       </div>
 
       <!-- ONGLET 1 : PESÉE -->
@@ -144,6 +145,15 @@
         </div>
       </div>
 
+      <!-- ONGLET 3 : STATISTIQUES -->
+      <div id="panel-stats" style="display: none;">
+        <div class="mode-switch" style="margin-bottom: 12px;">
+          <button type="button" id="stats-7" onclick="loadStats(7)">7 jours</button>
+          <button type="button" id="stats-30" class="active" onclick="loadStats(30)">30 jours</button>
+        </div>
+        <div id="stats-content"></div>
+      </div>
+
       <button type="button" class="btn btn-secondary" id="backup-btn" style="margin-top: 20px;">Préparer une sauvegarde</button>
       <button type="button" class="btn btn-primary" id="backup-save-btn" style="margin-top: 12px; display: none;">Enregistrer le fichier de sauvegarde</button>
 
@@ -154,5 +164,6 @@
 
   <script src="js/admin.js"></script>
   <script src="js/backup.js"></script>
+  <script src="js/stats.js"></script>
 </body>
 </html>
