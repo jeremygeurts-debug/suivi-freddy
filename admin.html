@@ -121,25 +121,15 @@
         <div class="card">
           <form id="galerie-form">
             <div class="form-group">
-              <label for="gal-date">Date de la photo</label>
-              <input type="date" id="gal-date" required />
-            </div>
-
-            <div class="form-group">
-              <label>Photo de Freddy</label>
-              <label for="gal-photo-input" class="file-btn">📷 Choisir ou prendre une photo</label>
-              <input type="file" id="gal-photo-input" accept="image/*" style="display: none;" required />
-              <img id="gal-photo-preview" alt="Aperçu photo" />
-            </div>
-
-            <div class="form-group">
-              <label for="gal-legende">Légende (optionnelle)</label>
-              <textarea id="gal-legende" rows="2" placeholder="Ex. sieste au soleil..."></textarea>
+              <label>Photos de Freddy</label>
+              <div id="gal-selection"></div>
+              <label for="gal-photo-input" id="gal-pick-label" class="file-btn">📷 Choisir ou prendre des photos</label>
+              <input type="file" id="gal-photo-input" accept="image/*" multiple style="display: none;" />
             </div>
 
             <label class="notify-choice"><input type="checkbox" id="notify-photo" checked /> Prévenir les abonnés (1 fois par jour maximum)</label>
 
-            <button type="submit" class="btn btn-primary" id="gal-submit-btn">Ajouter à la galerie</button>
+            <button type="submit" class="btn btn-primary" id="gal-submit-btn" disabled>Ajouter à la galerie</button>
           </form>
         </div>
 

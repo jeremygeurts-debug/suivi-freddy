@@ -38,7 +38,6 @@
       container.innerHTML = `<p style="color: var(--danger); font-size: 0.9rem;">Impossible de charger la liste. Vérifiez la connexion, puis rechargez la page.</p>`;
     }
     document.getElementById("date_mesure").value = todayStr;
-    document.getElementById("gal-date").value = todayStr;
 
     function formatWeight(grams) {
       if (grams >= 1000) {
@@ -180,26 +179,56 @@ async function readExifDate(file) {
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
 
-document.getElementById("gal-photo-input").addEventListener("change", async (e) => {
-      const file = e.target.files[0];
-      const preview = document.getElementById("gal-photo-preview");
-      if (file) {
-        preview.src = URL.createObjectURL(file);
-        preview.style.display = "block";
+    // Photos libres choisies, en attente d'envoi : chacune a sa date et sa légende
+    let galPhotos = [];
 
-        let photoDate = await readExifDate(file);
+    function updateGalSubmit() {
+      const btn = document.getElementById("gal-submit-btn");
+      const n = galPhotos.length;
+      btn.disabled = n === 0;
+      btn.textContent = n > 1 ? `Ajouter ${n} photos à la galerie` : "Ajouter à la galerie";
+      document.getElementById("gal-pick-label").textContent = n ? "📷 Ajouter d'autres photos" : "📷 Choisir ou prendre des photos";
+    }
 
-        // Repli sur la date du fichier si aucun EXIF trouvé
-        if (!photoDate && file.lastModified) {
-          photoDate = new Date(file.lastModified);
-        }
+    function removeGalPhoto(photo) {
+      URL.revokeObjectURL(photo.preview);
+      photo.row.remove();
+      galPhotos = galPhotos.filter((p) => p !== photo);
+      updateGalSubmit();
+    }
 
-        if (photoDate && !isNaN(photoDate)) {
-          document.getElementById("gal-date").value = toInputDate(photoDate);
-        }
-      } else {
-        preview.style.display = "none";
+    function addGalPhoto(file, taken) {
+      const photo = { file, taken: taken.getTime(), preview: URL.createObjectURL(file), row: document.createElement("div") };
+      photo.row.className = "gal-row";
+      photo.row.innerHTML = `
+        <img alt="Aperçu de la photo" />
+        <div class="gal-row-fields">
+          <input type="date" aria-label="Date de la photo" required />
+          <input type="text" aria-label="Légende" placeholder="Légende" />
+        </div>
+        <button type="button" class="gal-row-remove" aria-label="Retirer cette photo">✕</button>`;
+      photo.row.querySelector("img").src = photo.preview;
+      [photo.dateInput, photo.legendInput] = photo.row.querySelectorAll("input");
+      photo.dateInput.value = toInputDate(taken);
+      photo.row.querySelector("button").addEventListener("click", () => removeGalPhoto(photo));
+      document.getElementById("gal-selection").appendChild(photo.row);
+      galPhotos.push(photo);
+    }
+
+    document.getElementById("gal-photo-input").addEventListener("change", async (e) => {
+      const files = [...e.target.files];
+      if (files.length === 0) return;
+      e.target.disabled = true;
+      document.getElementById("gal-submit-btn").disabled = true;
+      document.getElementById("gal-pick-label").textContent = "Lecture des photos...";
+      for (const file of files) {
+        // Date de prise de vue, sinon date du fichier
+        const taken = await readExifDate(file) || new Date(file.lastModified || Date.now());
+        addGalPhoto(file, taken);
       }
+      e.target.value = ""; // permet de choisir d'autres photos ensuite
+      e.target.disabled = false;
+      updateGalSubmit();
     });
 
     function startEdit(id) {
@@ -349,46 +378,64 @@ document.getElementById("gal-photo-input").addEventListener("change", async (e) 
       }
     });
 
-    // Enregistrement Photo libre
+    // Enregistrement Photos libres
+    async function uploadGalPhoto(photo) {
+      const compressedBlob = await compressImageToJpeg(photo.file);
+      const fileName = `galerie-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+      const storage = supabaseClient.storage.from("photos-freddy");
+      const { error: uploadError } = await storage.upload(fileName, compressedBlob, { contentType: "image/jpeg" });
+      if (uploadError) throw uploadError;
+
+      const { error: insertError } = await supabaseClient.from("galerie").insert([{
+        date_photo: photo.dateInput.value,
+        legende: photo.legendInput.value.trim() || null,
+        photo_url: storage.getPublicUrl(fileName).data.publicUrl
+      }]);
+      if (insertError) {
+        await storage.remove([fileName]);
+        throw insertError;
+      }
+    }
+
     document.getElementById("galerie-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       clearStatus();
-      const fileInput = document.getElementById("gal-photo-input");
-      if (fileInput.files.length === 0) return;
+      if (galPhotos.length === 0) return;
 
       const btn = document.getElementById("gal-submit-btn");
+      const controls = document.querySelectorAll("#galerie-form input, .gal-row-remove");
       btn.disabled = true;
-      btn.textContent = "Compression et envoi...";
+      controls.forEach((el) => { el.disabled = true; });
 
-      try {
-        const compressedBlob = await compressImageToJpeg(fileInput.files[0]);
-        const fileName = `galerie-${Date.now()}.jpg`;
-        const { error: uploadError } = await supabaseClient.storage
-          .from("photos-freddy")
-          .upload(fileName, compressedBlob, { contentType: "image/jpeg" });
-        if (uploadError) throw uploadError;
-
-        const { data: urlData } = supabaseClient.storage.from("photos-freddy").getPublicUrl(fileName);
-
-        const { error: insertError } = await supabaseClient.from("galerie").insert([{
-          date_photo: document.getElementById("gal-date").value,
-          legende: document.getElementById("gal-legende").value.trim() || null,
-          photo_url: urlData.publicUrl
-        }]);
-        if (insertError) throw insertError;
-
-        document.getElementById("gal-photo-input").value = "";
-        document.getElementById("gal-photo-preview").style.display = "none";
-        document.getElementById("gal-legende").value = "";
-        const suite = await notifySubscribers("notify-photo", "Du nouveau dans la galerie !");
-        showStatus("Photo ajoutée à la galerie !" + suite, "success");
-        await loadRecentGalerie();
-      } catch (err) {
-        showStatus("Erreur : " + err.message, "error");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Ajouter à la galerie";
+      // De la plus ancienne à la plus récente, pour garder l'ordre dans la galerie
+      const queue = [...galPhotos].sort((a, b) => a.taken - b.taken);
+      let added = 0;
+      let lastError = null;
+      for (const [i, photo] of queue.entries()) {
+        btn.textContent = queue.length > 1 ? `Envoi de la photo ${i + 1} sur ${queue.length}...` : "Compression et envoi...";
+        try {
+          await uploadGalPhoto(photo);
+          removeGalPhoto(photo);
+          btn.disabled = true;
+          added++;
+        } catch (err) {
+          console.error(err);
+          lastError = err;
+        }
       }
+
+      const suite = added ? await notifySubscribers("notify-photo", "Du nouveau dans la galerie !") : "";
+      controls.forEach((el) => { el.disabled = false; });
+      updateGalSubmit();
+      const done = added > 1 ? `${added} photos ajoutées à la galerie !` : added ? "Photo ajoutée à la galerie !" : "";
+      if (lastError) {
+        // Les photos en échec restent dans la liste, prêtes à être renvoyées
+        const left = galPhotos.length;
+        showStatus(`${done ? done + " " : ""}${left > 1 ? `${left} photos n'ont pas pu être envoyées` : "Une photo n'a pas pu être envoyée"} (${lastError.message}). Réessayez.`, "error");
+      } else {
+        showStatus(done + suite, "success");
+      }
+      if (added) await loadRecentGalerie();
     });
 
     async function loadRecentMeasures() {
