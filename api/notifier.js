@@ -38,6 +38,8 @@ module.exports = async function handler(req, res) {
     // La date du dernier envoi est gardée dans le compte administrateur.
     const aujourdhui = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" });
     const compte = await supabase(auth, "auth/v1/user");
+    // Interrupteur général, réglé dans l'administration
+    if (compte.user_metadata?.notif_coupe) return res.status(200).json({ coupe: true });
     if (compte.user_metadata?.notif_jour === aujourdhui) return res.status(200).json({ deja: true });
 
     const [cles] = await supabase(auth, "rest/v1/notif_cles?select=publique,privee");
