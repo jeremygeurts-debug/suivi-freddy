@@ -69,6 +69,12 @@ const timeMarkersPlugin = {
 // leur nombre dépend de la largeur, elles ne peuvent donc pas se superposer
 function spreadDateTicks(scale) {
   const { min, max } = scale;
+  // Une seule date de pesée : on n'affiche que celle-là
+  const points = scale.chart.data.datasets[0].data;
+  if (points.length && points.every((p) => p.x === points[0].x)) {
+    scale.ticks = [{ value: points[0].x }];
+    return;
+  }
   const days = Math.round((max - min) / 86400000);
   const room = Math.max(2, Math.floor(scale.chart.width / 85));
   const steps = Math.min(room, 7, days + 1) - 1;
@@ -108,6 +114,32 @@ function getOrCreateTooltip(chart) {
   return tooltipEl;
 }
 
+// Boutons « Tout », 2027, 2026... : visibles dès que les pesées couvrent deux années
+function initYearFilter(mesures, onChange) {
+  const box = document.getElementById("chart-years");
+  const years = [...new Set(mesures.map((m) => m.date_mesure.slice(0, 4)))].sort().reverse();
+  if (years.length < 2) return;
+
+  const buttons = ["", ...years].map((year) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "filter-btn";
+    btn.textContent = year || "Tout";
+    btn.addEventListener("click", () => {
+      select(btn);
+      onChange(year);
+    });
+    return btn;
+  });
+  const select = (active) => buttons.forEach((b) => {
+    b.classList.toggle("active", b === active);
+    b.setAttribute("aria-pressed", b === active);
+  });
+  select(buttons[0]);
+  box.replaceChildren(...buttons);
+  box.hidden = false;
+}
+
 export function initBentoGraphique(mesures, galerie = []) {
   if (!mesures || mesures.length === 0) return;
 
@@ -118,14 +150,18 @@ export function initBentoGraphique(mesures, galerie = []) {
     }
   }
 
+  // Pesées affichées : toutes, ou celles de l'année choisie
+  let visibles = mesures;
+  const toPoints = (list) => list.map((m) => ({ x: toTime(m.date_mesure), y: m.poids_g }));
+
   const ctx = document.getElementById("growthChart").getContext("2d");
-  new Chart(ctx, {
+  const chart = new Chart(ctx, {
     type: "line",
     data: {
       datasets: [
         {
           label: "Poids",
-          data: mesures.map((m) => ({ x: toTime(m.date_mesure), y: m.poids_g })),
+          data: toPoints(visibles),
           borderColor: "#c86d3b",
           backgroundColor: "rgba(200, 109, 59, 0.12)",
           borderWidth: 3,
@@ -143,7 +179,7 @@ export function initBentoGraphique(mesures, galerie = []) {
       maintainAspectRatio: false,
       plugins: {
         legend: { display: false },
-        timeMarkers: { mesures },
+        timeMarkers: { mesures: visibles },
         tooltip: {
           enabled: false,
           external: (context) => {
@@ -156,12 +192,12 @@ export function initBentoGraphique(mesures, galerie = []) {
             }
 
             const dataIndex = tooltip.dataPoints?.[0]?.dataIndex;
-            const mesure = mesures[dataIndex];
+            const mesure = visibles[dataIndex];
             if (!mesure) return;
 
             const photoUrl = mesure.photo_url || galerieByDate.get(mesure.date_mesure) || null;
 
-            const previous = mesures[dataIndex - 1];
+            const previous = mesures[mesures.indexOf(mesure) - 1];
             const diffText = previous
               ? `${formatWeight(mesure.poids_g - previous.poids_g, true)} ${formatDuration(previous.date_mesure, mesure.date_mesure)}`
               : "1re pesée";
@@ -209,5 +245,16 @@ export function initBentoGraphique(mesures, galerie = []) {
       }
     },
     plugins: [timeMarkersPlugin]
+  });
+
+  initYearFilter(mesures, (year) => {
+    visibles = year ? mesures.filter((m) => m.date_mesure.startsWith(year)) : mesures;
+    chart.data.datasets[0].data = toPoints(visibles);
+    chart.options.plugins.timeMarkers.mesures = visibles;
+    // Une seule pesée dans l'année : on la centre sur un mois
+    const seule = new Set(visibles.map((m) => m.date_mesure)).size === 1 ? toTime(visibles[0].date_mesure) : null;
+    chart.options.scales.x.min = seule ? seule - 15 * 86400000 : undefined;
+    chart.options.scales.x.max = seule ? seule + 15 * 86400000 : undefined;
+    chart.update();
   });
 }

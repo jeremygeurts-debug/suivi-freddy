@@ -85,11 +85,11 @@ export function initBentoGalerie(mesures, galerie) {
   }
 
   // Filtres (Toutes / Pesées / Moments)
-  document.querySelectorAll(".filter-btn").forEach((btn) => {
+  document.querySelectorAll(".gallery-header .filter-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       currentFilter = btn.dataset.filter;
       document
-        .querySelectorAll(".filter-btn")
+        .querySelectorAll(".gallery-header .filter-btn")
         .forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       renderGallery();

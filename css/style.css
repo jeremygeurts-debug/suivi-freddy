@@ -804,3 +804,9 @@ input[type="date"]::-webkit-date-and-time-value {
 #notif-switch:checked::after { transform: translateX(20px); }
 #notif-switch:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 2px; }
 #notif-switch:disabled { opacity: 0.6; }
+
+/* --- Choix de l'année du graphique --- */
+.chart-header { flex-wrap: wrap; align-items: center; gap: 10px; }
+.chart-years { max-width: 100%; overflow-x: auto; }
+.chart-years[hidden] { display: none; }
+.chart-years .filter-btn { flex: none; }
