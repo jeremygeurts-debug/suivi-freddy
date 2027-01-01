@@ -73,6 +73,7 @@
       <div id="gallery-grid" class="gallery-grid"></div>
       <div id="gallery-empty" class="empty-state" style="display: none;">Rien dans cette catégorie pour le moment.</div>
     </section>
+    <button type="button" id="notif-btn" class="btn btn-primary share-btn" hidden>🔔 M'avertir des nouveautés</button>
     <button type="button" id="install-btn" class="btn btn-secondary share-btn" hidden>📲 Mettre Freddy sur mon écran d'accueil</button>
     <button type="button" id="share-btn" class="btn btn-primary share-btn">📤 Partager le site de Freddy</button>
   </div>
@@ -93,6 +94,11 @@
     <p>Depuis Facebook ou Messenger, ouvrez d'abord le site dans Safari ou Chrome.</p>
     <form method="dialog"><button class="btn btn-primary">J'ai compris</button></form>
   </dialog>
+  <dialog id="notif-help" class="install-help">
+    <h2>Être averti des nouveautés</h2>
+    <p id="notif-help-text"></p>
+    <form method="dialog"><button class="btn btn-primary">J'ai compris</button></form>
+  </dialog>
   <dialog id="share-dialog" class="install-help share-dialog">
     <h2>Partager le site de Freddy</h2>
     <a id="share-whatsapp" class="btn btn-secondary" target="_blank" rel="noopener">WhatsApp</a>
@@ -103,6 +109,7 @@
   </dialog>
   <script src="js/partage.js"></script>
   <script src="js/installer.js"></script>
+  <script src="js/notifications.js"></script>
   <script>
     // Mesure des visites (Vercel), sauf sur les appareils connectés à l'administration
     (function () {

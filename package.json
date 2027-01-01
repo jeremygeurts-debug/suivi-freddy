@@ -1,0 +1,7 @@
+{
+  "name": "suivi-freddy",
+  "private": true,
+  "dependencies": {
+    "web-push": "4.0.0"
+  }
+}

@@ -779,3 +779,9 @@ input[type="date"]::-webkit-date-and-time-value {
 .stats-track div { height: 100%; border-radius: 3px; background: var(--accent); }
 .stats-note { margin-top: 12px; text-align: center; }
 .stats-error { color: var(--danger); font-size: 0.92rem; }
+
+/* Case « Prévenir les abonnés » (admin) : visible quand les notifications sont prêtes */
+.notify-choice { display: none; align-items: center; gap: 10px; margin-bottom: 16px; }
+.notify-choice[data-ready] { display: flex; }
+.edit-banner.active ~ form .notify-choice { display: none; }
+.notify-choice input { width: 20px; height: 20px; accent-color: var(--accent); }

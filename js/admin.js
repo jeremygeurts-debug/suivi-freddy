@@ -332,8 +332,13 @@ document.getElementById("gal-photo-input").addEventListener("change", async (e) 
         } else {
           const { error: insertError } = await supabaseClient.from("mesures").insert([payload]);
           if (insertError) throw insertError;
+          // L'évolution n'a de sens que si cette pesée est la plus récente
+          const previous = recentItems[0];
+          const diff = previous && payload.date_mesure >= previous.date_mesure ? payload.poids_g - previous.poids_g : null;
+          const evolution = diff === null ? "" : ` (${diff < 0 ? "-" : "+"}${formatWeight(Math.abs(diff))})`;
           cancelEdit();
-          showStatus("Pesée de Freddy enregistrée avec succès !", "success");
+          const suite = await notifySubscribers("notify-pesee", `Nouvelle pesée : ${formatWeight(payload.poids_g)}${evolution}`);
+          showStatus("Pesée de Freddy enregistrée avec succès !" + suite, "success");
         }
 
         await loadRecentMeasures();
@@ -375,7 +380,8 @@ document.getElementById("gal-photo-input").addEventListener("change", async (e) 
         document.getElementById("gal-photo-input").value = "";
         document.getElementById("gal-photo-preview").style.display = "none";
         document.getElementById("gal-legende").value = "";
-        showStatus("Photo ajoutée à la galerie !", "success");
+        const suite = await notifySubscribers("notify-photo", "Une nouvelle photo vous attend !");
+        showStatus("Photo ajoutée à la galerie !" + suite, "success");
         await loadRecentGalerie();
       } catch (err) {
         showStatus("Erreur : " + err.message, "error");
@@ -551,6 +557,7 @@ document.getElementById("gal-photo-input").addEventListener("change", async (e) 
         document.getElementById("admin-section").style.display = "block";
         loadRecentMeasures();
         loadRecentGalerie();
+        prepareNotifications().catch(console.error);
       } else {
         document.getElementById("login-section").style.display = "block";
         document.getElementById("admin-section").style.display = "none";
