@@ -380,7 +380,7 @@ document.getElementById("gal-photo-input").addEventListener("change", async (e) 
         document.getElementById("gal-photo-input").value = "";
         document.getElementById("gal-photo-preview").style.display = "none";
         document.getElementById("gal-legende").value = "";
-        const suite = await notifySubscribers("notify-photo", "Une nouvelle photo vous attend !");
+        const suite = await notifySubscribers("notify-photo", "Du nouveau dans la galerie !");
         showStatus("Photo ajoutée à la galerie !" + suite, "success");
         await loadRecentGalerie();
       } catch (err) {

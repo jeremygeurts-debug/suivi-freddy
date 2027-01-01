@@ -27,7 +27,8 @@ async function notifySubscribers(checkboxId, texte) {
       body: JSON.stringify({ titre: CONFIG.NOM_CHAT, texte })
     });
     if (!res.ok) throw new Error(res.status);
-    const { envoyes, total } = await res.json();
+    const { deja, envoyes, total } = await res.json();
+    if (deja) return " Les abonnés ont déjà été prévenus aujourd'hui.";
     if (total === 0) return " Personne n'est encore abonné aux notifications.";
     if (envoyes === 0) return " Aucun appareil n'a pu être prévenu.";
     return envoyes > 1 ? ` ${envoyes} appareils prévenus.` : " 1 appareil prévenu.";
