@@ -51,7 +51,7 @@ function renderStats(data) {
     ${statsList("Appareils", data.appareils, (n) => STATS_DEVICES[n.toLowerCase()] || n || "Inconnu")}
     ${statsList("Provenance", data.provenances, (n) => n || "Accès direct")}
     ${statsList("Pays", data.pays, statsCountry)}
-    <p class="stats-note">Chiffres de Vercel Web Analytics, page d'administration non comprise.</p>`;
+    <p class="stats-note">Chiffres de Vercel Web Analytics, sans vos visites depuis les appareils connectés à l'administration.</p>`;
 
   const bars = box.querySelectorAll(".stats-bars button");
   const select = (bar) => {

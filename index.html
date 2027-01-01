@@ -103,6 +103,17 @@
   </dialog>
   <script src="js/partage.js"></script>
   <script src="js/installer.js"></script>
-  <script defer src="/_vercel/insights/script.js"></script>
+  <script>
+    // Mesure des visites (Vercel), sauf sur les appareils connectés à l'administration
+    (function () {
+      try {
+        if (localStorage.getItem("freddy-hors-stats")) return;
+      } catch (e) {}
+      const s = document.createElement("script");
+      s.defer = true;
+      s.src = "/_vercel/insights/script.js";
+      document.body.appendChild(s);
+    })();
+  </script>
 </body>
 </html>

@@ -545,6 +545,8 @@ document.getElementById("gal-photo-input").addEventListener("change", async (e) 
     async function checkSession() {
       const { data: { session } } = await supabaseClient.auth.getSession();
       if (session) {
+        // Les visites de cet appareil ne sont plus comptées (voir index.html)
+        try { localStorage.setItem("freddy-hors-stats", "1"); } catch (e) {}
         document.getElementById("login-section").style.display = "none";
         document.getElementById("admin-section").style.display = "block";
         loadRecentMeasures();
