@@ -19,7 +19,15 @@ const timeMarkersPlugin = {
     const last = new Date(mesures[mesures.length - 1].date_mesure + "T12:00:00");
     let cursor = new Date(first.getFullYear(), first.getMonth() + 1, 1, 12, 0, 0);
 
+    // Sur une longue période, seulement un mois sur 2, 3, 6 ou 12 pour que les noms restent lisibles
+    const monthWidth = (chartArea.width / (last - first)) * 30.4 * 86400000;
+    const step = [1, 2, 3, 6].find((n) => n * monthWidth >= 40) || 12;
+
       while (cursor <= last) {
+        if (cursor.getMonth() % step !== 0) {
+          cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1, 12, 0, 0);
+          continue;
+        }
         const x = xScale.getPixelForValue(cursor.getTime());
         const isYear = cursor.getMonth() === 0;
 
@@ -45,7 +53,10 @@ const timeMarkersPlugin = {
           ? "rgba(200, 109, 59, 0.75)"
           : "rgba(130, 118, 108, 0.65)";
         ctx.textAlign = "left";
-        ctx.fillText(label, x + 4, chartArea.top + 11);
+        // Trop près du bord droit, le texte serait coupé : on attend qu'il ait la place
+        if (x + 4 + ctx.measureText(label).width <= chartArea.right) {
+          ctx.fillText(label, x + 4, chartArea.top + 11);
+        }
 
         cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1, 12, 0, 0);
       }
@@ -53,6 +64,20 @@ const timeMarkersPlugin = {
     ctx.restore();
   }
 };
+
+// Dates réparties à intervalles égaux, de la première à la dernière pesée :
+// leur nombre dépend de la largeur, elles ne peuvent donc pas se superposer
+function spreadDateTicks(scale) {
+  const { min, max } = scale;
+  const days = Math.round((max - min) / 86400000);
+  const room = Math.max(2, Math.floor(scale.chart.width / 85));
+  const steps = Math.min(room, 7, days + 1) - 1;
+  if (steps < 1) {
+    scale.ticks = [{ value: min }];
+    return;
+  }
+  scale.ticks = Array.from({ length: steps + 1 }, (_, i) => ({ value: min + ((max - min) * i) / steps }));
+}
 
 function getOrCreateTooltip(chart) {
   const parent = chart.canvas.parentNode;
@@ -177,7 +202,8 @@ export function initBentoGraphique(mesures, galerie = []) {
         x: {
           type: "linear",
           bounds: "data",
-          ticks: { maxTicksLimit: 5, maxRotation: 0, callback: (val) => timeToShortDate(val) },
+          afterBuildTicks: spreadDateTicks,
+          ticks: { autoSkip: false, maxRotation: 0, callback: (val) => timeToShortDate(val) },
           grid: { display: false }
         }
       }
